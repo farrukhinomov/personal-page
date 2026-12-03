@@ -175,7 +175,7 @@ importers:
     dependencies:
       '@astrojs/mdx':
         specifier: ^8.1.6
-        version: 8.1.6(@astrojs/markdown-satteri@0.4.10)(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+        version: 8.1.6(@astrojs/markdown-satteri@0.4.10)(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
       '@astrojs/rss':
         specifier: ^4.0.19
         version: 4.0.19
@@ -184,7 +184,7 @@ importers:
         version: 3.7.5
       '@astrojs/vercel':
         specifier: ^11.0.22
-        version: 11.0.22(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(next@16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(ws@8.22.0)
+        version: 11.0.22(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(next@16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(ws@8.23.1)
       '@modelcontextprotocol/server':
         specifier: 2.4.0
         version: 2.4.0
@@ -196,7 +196,7 @@ importers:
         version: 1.41.0
       astro:
         specifier: ^7.4.12
-        version: 7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+        version: 7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -4416,8 +4416,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4625,11 +4625,11 @@ snapshots:
       github-slugger: 2.0.0
       satteri: 0.11.7
 
-  '@astrojs/mdx@8.1.6(@astrojs/markdown-satteri@0.4.10)(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))':
+  '@astrojs/mdx@8.1.6(@astrojs/markdown-satteri@0.4.10)(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.13.2
       '@astrojs/markdown-satteri': 0.4.10
-      astro: 7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+      astro: 7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       es-module-lexer: 3.0.4
 
   '@astrojs/prism@4.1.2':
@@ -4659,14 +4659,14 @@ snapshots:
       is-docker: 4.0.0
       package-manager-detector: 1.9.0
 
-  '@astrojs/vercel@11.0.22(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(next@16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(ws@8.22.0)':
+  '@astrojs/vercel@11.0.22(astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(next@16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(ws@8.23.1)':
     dependencies:
       '@astrojs/internal-helpers': 0.13.2
       '@vercel/analytics': 2.0.1(next@16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@vercel/functions': 3.11.3(ws@8.22.0)
+      '@vercel/functions': 3.11.3(ws@8.23.1)
       '@vercel/nft': 1.11.12(supports-color@8.1.1)
       '@vercel/routing-utils': 6.6.1
-      astro: 7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+      astro: 7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       rolldown: 1.2.19
       tinyglobby: 0.2.17
     transitivePeerDependencies:
@@ -5747,11 +5747,11 @@ snapshots:
     dependencies:
       execa: 5.1.1
 
-  '@vercel/functions@3.11.3(ws@8.22.0)':
+  '@vercel/functions@3.11.3(ws@8.23.1)':
     dependencies:
       '@vercel/oidc': 4.0.9
     optionalDependencies:
-      ws: 8.22.0
+      ws: 8.23.1
 
   '@vercel/nft@1.11.12(supports-color@8.1.1)':
     dependencies:
@@ -5992,7 +5992,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1):
+  astro@7.4.12(@types/node@26.6.5)(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.5.2
       '@astrojs/internal-helpers': 0.13.2
@@ -6040,7 +6040,7 @@ snapshots:
       tinyps: 0.5.1
       ultrahtml: 1.7.0
       unifont: 1.0.3
-      unstorage: 1.17.6(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0))
+      unstorage: 1.17.6(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1))
       verkit: 0.5.0
       vite: 8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
       vitefu: 1.1.3(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -7712,7 +7712,7 @@ snapshots:
       devtools-protocol: 0.0.1704951
       typed-query-selector: 2.12.3
       webdriver-bidi-protocol: 1.0.1
-      ws: 8.22.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - proxy-agent
@@ -8321,7 +8321,7 @@ snapshots:
 
   unpipe@1.0.0: {}
 
-  unstorage@1.17.6(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.22.0)):
+  unstorage@1.17.6(@upstash/redis@1.41.0)(@vercel/functions@3.11.3(ws@8.23.1)):
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -8333,7 +8333,7 @@ snapshots:
       ufo: 1.6.4
     optionalDependencies:
       '@upstash/redis': 1.41.0
-      '@vercel/functions': 3.11.3(ws@8.22.0)
+      '@vercel/functions': 3.11.3(ws@8.23.1)
 
   update-check@1.5.4:
     dependencies:
@@ -8564,7 +8564,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.22.0: {}
+  ws@8.23.1: {}
 
   wsl-utils@1.0.1:
     dependencies:
