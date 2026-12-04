@@ -329,6 +329,7 @@ const errorId = (field: string) => `booking-${field}-error`;
 <style>
   .booking {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
   }
 
@@ -346,6 +347,7 @@ const errorId = (field: string) => `booking-${field}-error`;
 
   .picker {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     min-width: 0;
     margin: 0;
@@ -530,6 +532,7 @@ const errorId = (field: string) => `booking-${field}-error`;
 
   .chosen p {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     margin: 0;
   }
 

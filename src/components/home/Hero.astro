@@ -135,6 +135,12 @@ const titleWords = pageMeta('home', locale).title.split(' ');
     gap: var(--space-5);
   }
 
+  /* With justify-items: start each child sizes to its content; this caps it at the column so
+     a long token such as "Python/Django-/FastAPI-Backend" wraps instead of overflowing. */
+  .copy > * {
+    max-inline-size: 100%;
+  }
+
   .intro {
     color: var(--color-fg-muted);
   }

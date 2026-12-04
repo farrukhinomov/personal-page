@@ -34,6 +34,7 @@ const title = useTranslations(DEFAULT_LOCALE)('notFound.title');
 <style>
   .not-found {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
     padding-block: var(--space-8);
   }
@@ -47,6 +48,7 @@ const title = useTranslations(DEFAULT_LOCALE)('notFound.title');
 
   .message {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--space-3);
   }

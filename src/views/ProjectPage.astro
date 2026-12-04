@@ -178,6 +178,7 @@ const diagram = DIAGRAMS[project.slug];
   /* One column: at half width the interface text in a screenshot is too small to read. */
   .gallery {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7);
     margin-block-start: var(--space-7);
   }
@@ -190,6 +191,7 @@ const diagram = DIAGRAMS[project.slug];
 
   .sections {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
   }
 
@@ -211,6 +213,7 @@ const diagram = DIAGRAMS[project.slug];
 
   .section ul {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin-block-start: var(--space-3);
     padding-inline-start: 1.1em;
@@ -263,6 +266,7 @@ const diagram = DIAGRAMS[project.slug];
 
   .layout {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7);
   }
 
@@ -281,11 +285,13 @@ const diagram = DIAGRAMS[project.slug];
 
   .facts {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     border-block-start: 1px solid var(--color-line);
   }
 
   .facts > div {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     padding-block: var(--space-4);
     border-block-end: 1px solid var(--color-line);

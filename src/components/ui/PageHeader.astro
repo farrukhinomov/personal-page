@@ -42,6 +42,7 @@ const hasPortrait = Astro.slots.has('portrait');
   @media (min-width: 72rem) {
     .with-portrait {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       align-items: center;
       min-block-size: 38rem;
     }
