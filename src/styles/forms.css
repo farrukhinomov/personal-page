@@ -113,7 +113,8 @@
   color: var(--color-signal);
 }
 
-.form .field [aria-invalid='true'] {
+/* Matches the specificity of the base field rule above, which a bare attribute selector loses to. */
+.form .field :is(input, select, textarea)[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
 
