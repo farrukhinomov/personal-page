@@ -91,7 +91,7 @@ export function confirmationHtml(c: Confirmation): string {
           <td align="right" style="padding:0 4px 16px;font:14px/1.4 ${FONT};">${link(c.signature.website, new URL(c.signature.website).host)}</td>
         </tr>
         <tr>
-          <td colspan="2" style="background:${COLOR.card};border:1px solid ${COLOR.line};border-top:4px solid ${COLOR.signal};border-radius:14px;padding:32px 32px 28px;">
+          <td colspan="2" style="background:${COLOR.card};border:1px solid ${COLOR.line};border-radius:14px;padding:32px 32px 28px;">
             ${statusPanel(c)}
             ${paragraph(escapeHtml(c.greeting), '28px 0 16px')}
             ${paragraph(intro)}
