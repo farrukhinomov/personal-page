@@ -44,6 +44,7 @@
 }
 
 .prose :not(pre) > code {
+  overflow-wrap: anywhere;
   padding: 0.1em 0.35em;
   border-radius: 0.3rem;
   background: var(--color-surface-raised);

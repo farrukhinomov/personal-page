@@ -125,12 +125,20 @@ const titleWords = pageMeta('home', locale).title.split(' ');
 
   .hero-inner {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .copy {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--space-5);
+  }
+
+  /* With justify-items: start each child sizes to its content; this caps it at the column so
+     a long token such as "Python/Django-/FastAPI-Backend" wraps instead of overflowing. */
+  .copy > * {
+    max-inline-size: 100%;
   }
 
   .intro {

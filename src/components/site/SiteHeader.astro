@@ -90,6 +90,21 @@ const navItems = [
     }
   });
 
+  // Close the menu once focus or a tap moves outside the header, so the open panel never
+  // covers the element that has focus.
+  header?.addEventListener('focusout', (event) => {
+    const next = event.relatedTarget;
+    if (header.dataset.menu === 'open' && next instanceof Node && !header.contains(next)) {
+      setMenu(false);
+    }
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (header?.dataset.menu === 'open' && !header.contains(event.target as Node)) {
+      setMenu(false);
+    }
+  });
+
   // The menu is only collapsible on small screens; reset it when the layout changes.
   window.matchMedia('(min-width: 48rem)').addEventListener('change', () => setMenu(false));
 </script>
@@ -189,8 +204,11 @@ const navItems = [
    * DOM order and visual order match (brand, toggle, tools) for keyboard users.
    */
   @media (max-width: 47.99rem) {
+    /* One row at normal text sizes; with enlarged text the tools wrap to a second row,
+       aligned to the end, instead of running off the screen. */
     :global(html[data-js]) .bar {
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     :global(html[data-js]) .menu-toggle {

@@ -202,8 +202,10 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 </script>
 
 <style>
+  /* minmax(0, …) keeps a long select option or word from widening the column past the screen. */
   .layout {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7);
     margin-block: var(--space-7);
   }
@@ -218,13 +220,15 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 
   .main {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7);
     min-width: 0;
   }
 
+  /* Two tabs side by side; they stack once enlarged text no longer fits two columns. */
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     gap: var(--space-1);
     padding: var(--space-1);
     border: 1px solid var(--color-line);
@@ -233,6 +237,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
   }
 
   .tab {
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -300,6 +305,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 
   .aside {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
     padding: var(--space-5);
     border: 1px solid var(--color-line);
@@ -317,6 +323,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 
   .facts {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     margin: 0;
   }
@@ -334,6 +341,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 
   .channels {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -345,7 +353,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 
   .channel {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
     gap: var(--space-3);
     padding-block: var(--space-3);
@@ -368,6 +376,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 
   .channel-text {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
 
