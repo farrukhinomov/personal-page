@@ -22,6 +22,16 @@
   --color-focus: #8be6f0;
   --color-selection: rgb(92 214 229 / 0.28);
 
+  /* The home terminal stays dark in both themes, so these are not overridden for light. */
+  --terminal-bg-light-page: #0f1e28;
+  --terminal-fg: #e4ecf0;
+  --terminal-muted: #93a7b3;
+  --terminal-placeholder: #8197a4; /* 5.6:1 on the terminal background */
+  --terminal-accent: #5cd6e5;
+  --terminal-error: #f59b8a;
+  --terminal-chip-line: #34505f;
+  --terminal-chip-fg: #c3d2da;
+
   /* Type: 1.25 modular scale, fluid between 360px and 1280px viewports. */
   --step--1: clamp(0.84rem, 0.82rem + 0.1vw, 0.9rem);
   --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
@@ -49,7 +59,9 @@
   --space-7: 3rem;
   --space-8: clamp(4rem, 3rem + 4vw, 7rem);
 
-  --measure: 66ch;
+  /* About 70 characters per line: `ch` is the width of "0", wider than an average letter in
+     this face, so 66ch ran to about 95 characters. */
+  --measure: 50ch;
   --container: 76rem;
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
   --header-height: 4rem;
