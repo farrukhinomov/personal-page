@@ -125,10 +125,12 @@ const titleWords = pageMeta('home', locale).title.split(' ');
 
   .hero-inner {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .copy {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: var(--space-5);
   }

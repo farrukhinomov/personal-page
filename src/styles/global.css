@@ -33,6 +33,8 @@ body {
   font-size: var(--step-0);
   line-height: var(--leading-body);
   font-optical-sizing: auto;
+  /* Long words and URLs break instead of pushing the page wider than the screen. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -68,7 +70,9 @@ h4 {
 }
 
 p,
-li {
+li,
+dd,
+figcaption {
   text-wrap: pretty;
 }
 

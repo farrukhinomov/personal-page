@@ -25,8 +25,11 @@ const { variant = 'primary', class: className, ...attrs } = Astro.props;
     border-radius: var(--radius-control);
     font-weight: 600;
     font-size: var(--step--1);
+    max-inline-size: 100%;
+    text-align: center;
     text-decoration: none;
-    white-space: nowrap;
+    /* One line at normal sizes; wraps rather than overflowing when text is enlarged. */
+    text-wrap: balance;
     transition:
       transform var(--duration-fast) var(--ease-out),
       background-color var(--duration-fast) var(--ease-out),
