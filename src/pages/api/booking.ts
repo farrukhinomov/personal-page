@@ -17,7 +17,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const turnstileSecret = requiredSecret('TURNSTILE_SECRET_KEY');
   const calcomKey = requiredSecret('CALCOM_API_KEY');
   return handleBooking(json.body, clientAddress, {
-    verifyTurnstile: (token, ip) => verifyTurnstile(turnstileSecret, token, ip),
+    verifyTurnstile: (token, ip) =>
+      verifyTurnstile(turnstileSecret, token, ip, fetch, new URL(request.url).hostname),
     rateLimit: (ip) => rateLimit('booking', ip),
     slots: (range) => fetchSlots(calcomKey, range),
     book: (booking) => createBooking(calcomKey, booking),

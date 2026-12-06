@@ -31,6 +31,31 @@ describe('verifyTurnstile', () => {
     expect(await verifyTurnstile('secret', 'token', '203.0.113.7', fetcher)).toBe(false);
   });
 
+  it('refuses a token solved on another hostname', async () => {
+    const fetcher = fetchReturning(Response.json({ success: true, hostname: 'evil.example' }));
+
+    expect(await verifyTurnstile('secret', 'token', '203.0.113.7', fetcher, 'inomov.online')).toBe(
+      false,
+    );
+  });
+
+  it('accepts a token solved on the expected hostname', async () => {
+    const fetcher = fetchReturning(Response.json({ success: true, hostname: 'inomov.online' }));
+
+    expect(await verifyTurnstile('secret', 'token', '203.0.113.7', fetcher, 'inomov.online')).toBe(
+      true,
+    );
+  });
+
+  it("skips the hostname check for Cloudflare's test secrets", async () => {
+    const fetcher = fetchReturning(Response.json({ success: true, hostname: 'example.com' }));
+    const testSecret = '1x0000000000000000000000000000000AA';
+
+    expect(await verifyTurnstile(testSecret, 'token', '203.0.113.7', fetcher, 'localhost')).toBe(
+      true,
+    );
+  });
+
   it.each([
     ['an error status', () => fetchReturning(new Response('down', { status: 500 }))],
     ['an unexpected body', () => fetchReturning(Response.json('ok'))],
