@@ -151,10 +151,43 @@ const pictures = await Promise.all(chapters.map((chapter) => optimized(chapter.i
     padding-block: calc(var(--header-height) + 3.5rem) 3rem;
   }
 
+  /*
+   * Phones, live: a smaller heading and panel, and the whole screenshot at the top of the stage,
+   * so the panel sits below the picture instead of covering it. The stage and panel are built by
+   * the moment's script, so their rules are global (scoped styles cannot reach them).
+   */
   @media (max-width: 39.99rem) {
+    .chapters.is-live h2 {
+      font-size: var(--step-2);
+    }
+
+    .chapters.is-live .mo-ph__head p {
+      font-size: var(--step--1);
+    }
+
     .chapters.chapters.is-live .mo-ph__pic > img {
       object-fit: contain;
-      object-position: 50% 50%;
+      object-position: 50% 0;
+    }
+
+    /* The screenshot floats at the top, the chapter's card at the foot, on the page's ground. */
+    :global(.chapters.chapters.is-live .mo-ph__stage) {
+      background: transparent;
+    }
+
+    :global(.chapters.chapters.is-live .mo-ph__panel) {
+      padding: var(--space-4);
+      gap: var(--space-2);
+      border: 1px solid var(--color-line);
+      background: var(--color-surface);
+    }
+
+    .chapters.chapters.is-live .mo-ph__ch h3 {
+      font-size: var(--step-1);
+    }
+
+    .chapters.chapters.is-live .mo-ph__ch p {
+      font-size: var(--step--1);
     }
   }
 
@@ -174,6 +207,7 @@ const pictures = await Promise.all(chapters.map((chapter) => optimized(chapter.i
     }
 
     .chapters:not(.is-live) .mo-ph__pic > img {
+      block-size: auto;
       aspect-ratio: 2 / 1;
     }
 

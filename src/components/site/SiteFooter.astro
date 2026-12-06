@@ -248,7 +248,7 @@ const columns = [
 
   .columns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: var(--space-6) 24px;
   }
 
@@ -322,11 +322,20 @@ const columns = [
     margin-inline-start: auto;
   }
 
-  /* Phones: at least one screen, growing with what it holds. */
+  /* Phones: at least one screen, growing with what it holds; the legal row stacks on the margin. */
   @media (max-width: 39.99rem) {
     .closing {
       block-size: auto;
       min-block-size: 100lvh;
+    }
+
+    .legal-row {
+      flex-direction: column;
+      align-items: start;
+    }
+
+    .note {
+      margin-inline-start: 0;
     }
   }
 </style>
