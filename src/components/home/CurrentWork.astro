@@ -8,10 +8,12 @@ interface Props {
 
 const { locale } = Astro.props;
 const current = experience.find((entry) => entry.kind === 'work' && entry.end === null);
+// "INTEX EDV-Software GmbH" reads as "INTEX" in a heading; the full name stays below it.
+const shortName = (organization: string) => organization.split(' ')[0] ?? organization;
 
 const copy = {
-  de: { title: 'Woran ich gerade arbeite', at: 'bei' },
-  en: { title: 'What I am working on', at: 'at' },
+  de: { title: (org: string) => `Aktuelle Arbeit bei ${org}` },
+  en: { title: (org: string) => `Recent work at ${org}` },
 }[locale];
 ---
 
@@ -20,10 +22,10 @@ const copy = {
     <div class="container layout">
       <header class="heading">
         <h2 id="current-title" data-reveal="lines">
-          {copy.title}
+          {copy.title(shortName(current.organization))}
         </h2>
         <p class="where">
-          {current.role[locale]} {copy.at} {current.organization}
+          {current.role[locale]}, {current.organization}
         </p>
       </header>
       <ul class="items">

@@ -11,7 +11,7 @@ test('is in the main navigation in both languages', async ({ page }) => {
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Hauptnavigation' })
-    .getByRole('link', { name: 'KI verbinden' })
+    .getByRole('link', { name: 'Für KI-Assistenten' })
     .click();
   await expect(page).toHaveURL(/\/verbinden$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mit KI-Assistenten verbinden');
@@ -19,7 +19,7 @@ test('is in the main navigation in both languages', async ({ page }) => {
   await page.goto('/en');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Connect AI' })
+    .getByRole('link', { name: 'For AI assistants' })
     .click();
   await expect(page).toHaveURL(/\/en\/connect$/);
 });

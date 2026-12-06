@@ -91,7 +91,7 @@ describe('buildResume', () => {
   });
 
   it('localises the content', () => {
-    expect(buildResume('de').basics.label).toContain('Entwickler');
+    expect(buildResume('de').basics.label).toContain(' für ');
   });
 });
 

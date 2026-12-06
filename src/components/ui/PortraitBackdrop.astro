@@ -61,7 +61,8 @@ const rain = Array.from({ length: RAIN_COLUMNS }, () => ({
   .backdrop {
     --overlap: clamp(2.5rem, 12vw, 5rem);
     position: relative;
-    inline-size: min(100% - 2 * var(--gutter), 24rem);
+    /* Smaller on phones, so the headline and the first buttons fit on the first screen. */
+    inline-size: min(100% - 2 * var(--gutter), clamp(10rem, 44vw, 24rem));
     aspect-ratio: 1;
     margin: 0 auto calc(-1 * var(--overlap));
     pointer-events: none;
@@ -82,6 +83,8 @@ const rain = Array.from({ length: RAIN_COLUMNS }, () => ({
   :global([data-theme='light']) .image {
     background-image: var(--backdrop-light);
     mix-blend-mode: multiply;
+    /* The teal ink is faint on the light page; a little more contrast keeps the face readable. */
+    filter: contrast(1.35) saturate(1.1);
   }
 
   /*

@@ -9,6 +9,7 @@ export const projects = projectsSchema.parse([
     repository: 'farrukhinomov/kritis-grc',
     visibility: 'public',
     homepage: 'https://grc.inomov.online',
+    status: { de: 'Prototyp mit Live-Demo', en: 'Prototype with live demo' },
     tagline: {
       de: 'GRC-Plattform für Betreiber kritischer Anlagen nach KRITIS-Dachgesetz und NIS2 – als klickbarer Prototyp.',
       en: 'GRC platform for operators of critical facilities under the KRITIS umbrella act and NIS2 – as a clickable prototype.',
@@ -116,6 +117,7 @@ export const projects = projectsSchema.parse([
     repository: 'farrukhinomov/personal-page',
     visibility: 'public',
     homepage: 'https://inomov.online',
+    status: { de: 'Live', en: 'Live' },
     tagline: {
       de: 'Dieses Portfolio: zweisprachig, statisch und für Menschen und KI-Agenten gebaut.',
       en: 'This portfolio: bilingual, static, and built for people and AI agents.',
@@ -133,6 +135,7 @@ export const projects = projectsSchema.parse([
     name: 'FlowPro',
     repository: 'farrukhinomov/flow-pro',
     visibility: 'public',
+    status: { de: 'Open Source (AGPL-3.0)', en: 'Open source (AGPL-3.0)' },
     tagline: {
       de: 'Zeiterfassung, Abwesenheiten, Stundenzettel und Lohnvorbereitung für kleine und mittlere Unternehmen in Deutschland – mandantenfähig und quelloffen.',
       en: 'Time tracking, absences, timesheets and payroll preparation for small and mid-sized companies in Germany – multi-tenant and open source.',

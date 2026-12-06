@@ -17,21 +17,21 @@ const PAGES: Record<RouteKey, Localized<PageMeta>> = {
   home: {
     de: {
       title: 'Senior Full-Stack Software Engineer',
-      description: `${profile.name}, Senior Full-Stack Software Engineer in Saarbrücken: C#/.NET beruflich, React/TypeScript und Python/Django im GRC-Eigenprojekt.`,
+      description: `${profile.name}, Senior Full-Stack Software Engineer in Saarbrücken: .NET-Anwendungen im Produktivbetrieb, dazu React/TypeScript im Frontend.`,
     },
     en: {
       title: 'Senior Full-Stack Software Engineer',
-      description: `${profile.name}, senior full-stack software engineer in Saarbrücken, Germany: C#/.NET professionally, React/TypeScript and Python/Django in an own GRC project.`,
+      description: `${profile.name}, senior full-stack software engineer in Saarbrücken, Germany: .NET applications in production, with React/TypeScript on the front end.`,
     },
   },
   about: {
     de: {
       title: 'Über mich',
-      description: `Werdegang, Sprachen und Schwerpunkte von ${profile.name}, Senior Full-Stack-Entwickler in Saarbrücken.`,
+      description: `Werdegang, Sprachen und Schwerpunkte von ${profile.name}, Senior Full-Stack Software Engineer in Saarbrücken.`,
     },
     en: {
       title: 'About',
-      description: `Experience, languages and focus of ${profile.name}, senior full-stack developer in Saarbrücken, Germany.`,
+      description: `Experience, languages and focus of ${profile.name}, senior full-stack software engineer in Saarbrücken, Germany.`,
     },
   },
   projects: {
