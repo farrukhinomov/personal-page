@@ -14,7 +14,7 @@ export default defineConfig(
       'playwright-report/',
       'test-results/',
       '.lighthouseci/',
-      // Vendored design-kit files (moments, diagrams, icons), kept identical to their source.
+      // Vendored design-kit files (the projects sequence), kept identical to their source.
       'public/assets/',
     ],
   },

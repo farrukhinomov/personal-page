@@ -38,7 +38,6 @@ const close = {
     contact: 'Kontakt',
     elsewhere: 'Profile',
     site: 'Website',
-    trademarks: 'Produktnamen und Logos sind Marken ihrer Inhaber.',
   },
   en: {
     title: 'Looking for a full-stack .NET engineer who takes ownership?',
@@ -48,7 +47,6 @@ const close = {
     contact: 'Contact',
     elsewhere: 'Profiles',
     site: 'Site',
-    trademarks: 'Product names and logos are trademarks of their owners.',
   },
 }[locale];
 
@@ -116,7 +114,6 @@ const columns = [
               </li>
             ))}
           </ul>
-          <p class="note">{close.trademarks}</p>
         </div>
       </div>
     </div>
@@ -318,10 +315,6 @@ const columns = [
     color: inherit;
   }
 
-  .note {
-    margin-inline-start: auto;
-  }
-
   /* Phones: at least one screen, growing with what it holds; the legal row stacks on the margin. */
   @media (max-width: 39.99rem) {
     .closing {
@@ -332,10 +325,6 @@ const columns = [
     .legal-row {
       flex-direction: column;
       align-items: start;
-    }
-
-    .note {
-      margin-inline-start: 0;
     }
   }
 </style>

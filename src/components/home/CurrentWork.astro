@@ -19,34 +19,6 @@ const copy = {
     title: (org: string) => `Software I build at ${org}`,
   },
 }[locale];
-
-/*
- * A still diagram of the first highlight, the email delivery service (design kit, assets/diagrams):
- * batched mail goes through the service to Microsoft 365 and Google over OAuth2, with retries.
- * Icons are local files in public/assets/icons (logos CC0, each mark its owner's trademark).
- */
-const diagram = {
-  layout: 'lanes',
-  alt: {
-    de: 'Batch-Versand läuft über den E-Mail-Dienst zu Microsoft 365 und Google, mit OAuth2 und Wiederholungen.',
-    en: 'Batched mail runs through the email delivery service to Microsoft 365 and Google, with OAuth2 and retries.',
-  }[locale],
-  curve: 'curve',
-  ground: 'none',
-  motion: { pulse: 'none' },
-  input: { label: { de: 'Batch-Versand', en: 'Batched mail' }[locale], icon: 'ui:mail' },
-  core: { label: { de: 'E-Mail-Dienst', en: 'Delivery service' }[locale], icon: 'dotnet' },
-  lanes: [
-    { label: 'Microsoft 365', icon: 'logos:microsoft-icon', meta: 'OAuth2', done: true },
-    { label: 'Google', icon: 'logos:google-icon', meta: 'OAuth2', done: true },
-    {
-      label: { de: 'Wiederholung', en: 'Retry' }[locale],
-      icon: 'ui:rotate-cw',
-      meta: { de: 'idempotent', en: 'idempotent' }[locale],
-      done: true,
-    },
-  ],
-};
 ---
 
 {current && (
@@ -57,11 +29,6 @@ const diagram = {
         <p class="where">
           {current.role[locale]}, {current.organization}
         </p>
-        <div class="diagram">
-          <div class="dg" data-diagram>
-            <script is:inline type="application/json" set:html={JSON.stringify(diagram)} />
-          </div>
-        </div>
       </header>
       <ul class="items">
         {current.highlights.map((item) => (
@@ -71,9 +38,6 @@ const diagram = {
     </div>
   </section>
 )}
-
-<link rel="stylesheet" href="/assets/diagrams/diagram.css" />
-<script is:inline type="module" src="/assets/diagrams/mount.js"></script>
 
 <style>
   /* The page's one surface band (rhythm: surface-pairs). */
@@ -111,22 +75,6 @@ const diagram = {
   .where {
     margin-block-start: var(--space-3);
     color: var(--color-fg-muted);
-  }
-
-  /* The diagram's panel on the band: the page's ground, one radius. */
-  .diagram {
-    /* The kit's diagram reads these names; they point at the site's tokens. */
-    --ink: var(--color-fg);
-    --muted: var(--color-fg-muted);
-    --accent: var(--color-signal);
-    --accent-ink: var(--color-signal-contrast);
-    --bg: var(--color-bg);
-    --font-text: var(--font-sans);
-
-    margin-block-start: var(--space-6);
-    padding: var(--space-4);
-    border-radius: var(--radius-panel);
-    background: var(--color-bg);
   }
 
   .items {
