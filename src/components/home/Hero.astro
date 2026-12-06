@@ -4,7 +4,6 @@ import Icon from '@/components/ui/Icon.astro';
 import PortraitBackdrop from '@/components/ui/PortraitBackdrop.astro';
 import { cvPath } from '@/cv/paths';
 import { yearsSince } from '@/data/dates';
-import { experience } from '@/data/experience';
 import { profile } from '@/data/profile';
 import type { Locale } from '@/i18n/locales';
 import { pageMeta } from '@/i18n/pages';
@@ -16,7 +15,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const years = yearsSince(profile.developerSince);
-const current = experience.find((entry) => entry.kind === 'work' && entry.end === null);
 // The two languages a team would work in with Farrukh, in profile order.
 const workingLanguages = profile.languages
   .slice(0, 2)
@@ -31,7 +29,6 @@ const copy = {
     lead: 'Ich entwickle zuverlässige Business- und Compliance-Software mit .NET – von der Architektur bis zum getesteten Deployment beim Kunden, im Frontend mit React und TypeScript.',
     factsLabel: 'Auf einen Blick',
     years: 'Jahre im Beruf',
-    employer: 'Aktueller Arbeitgeber',
     languages: 'Arbeitssprachen',
     contact: 'Kontakt aufnehmen',
     cv: 'Lebenslauf herunterladen (PDF)',
@@ -44,16 +41,12 @@ const copy = {
     lead: 'I build reliable business and compliance software on .NET – from the architecture to a tested deployment at the customer, with React and TypeScript on the front end.',
     factsLabel: 'At a glance',
     years: 'Years in the profession',
-    employer: 'Current employer',
     languages: 'Working languages',
     contact: 'Get in touch',
     cv: 'Download CV (PDF)',
     github: 'GitHub profile',
   },
 }[locale];
-
-// "INTEX EDV-Software GmbH" without the legal form, so the fact stays short.
-const employer = current?.organization.replace(/\s+(GmbH|AG|UG|SE)$/, '');
 
 // Words are wrapped individually for the load sequence; spaces stay real text nodes.
 const titleWords = pageMeta('home', locale).title.split(' ');
@@ -91,12 +84,6 @@ const titleWords = pageMeta('home', locale).title.split(' ');
           <dt>{copy.years}</dt>
           <dd>{years}+</dd>
         </div>
-        {employer && (
-          <div>
-            <dt>{copy.employer}</dt>
-            <dd>{employer}</dd>
-          </div>
-        )}
         <div>
           <dt>{copy.languages}</dt>
           <dd>{workingLanguages}</dd>
