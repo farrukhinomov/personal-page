@@ -1,10 +1,6 @@
 import type { CommandTable, TerminalLine } from './commands';
 import { completeInput, History, resolveInput } from './session';
 
-/** Delay between typed characters when the terminal demonstrates a command itself. */
-const TYPE_DELAY_MS = 55;
-const DEMO_COMMAND = 'whoami';
-
 function renderLine(line: TerminalLine): HTMLElement {
   const element = document.createElement('p');
   element.className = `line line--${line.kind}`;
@@ -29,7 +25,6 @@ export function initTerminal(root: HTMLElement): void {
 
   const table = JSON.parse(tableSource) as CommandTable;
   const history = new History();
-  let interacted = false;
 
   function print(lines: TerminalLine[]) {
     screen?.append(...lines.map(renderLine));
@@ -50,14 +45,12 @@ export function initTerminal(root: HTMLElement): void {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    interacted = true;
     const command = input.value;
     input.value = '';
     if (command.trim() !== '') execute(command);
   });
 
   input.addEventListener('keydown', (event) => {
-    interacted = true;
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       input.value = history.previous() ?? input.value;
@@ -76,33 +69,8 @@ export function initTerminal(root: HTMLElement): void {
 
   root.querySelectorAll<HTMLButtonElement>('[data-command]').forEach((button) => {
     button.addEventListener('click', () => {
-      interacted = true;
       const command = button.dataset.command;
       if (command) execute(command);
     });
   });
-
-  const typeDemo = async () => {
-    for (const char of DEMO_COMMAND) {
-      if (interacted) return;
-      input.value += char;
-      await new Promise((resolve) => setTimeout(resolve, TYPE_DELAY_MS));
-    }
-    if (interacted) return;
-    input.value = '';
-    execute(DEMO_COMMAND);
-  };
-
-  // Once the terminal is first seen, it types one command by itself to show what it does.
-  // Skipped for reduced motion, and abandoned as soon as the visitor interacts.
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      if (!entry?.isIntersecting) return;
-      observer.disconnect();
-      void typeDemo();
-    },
-    { threshold: 0.6 },
-  );
-  observer.observe(root);
 }

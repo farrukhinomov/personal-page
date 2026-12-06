@@ -2,6 +2,7 @@
 import { AI_CATALOG_PATH, AI_CATALOG_TYPE } from '@/mcp/discovery';
 import { Font, getImage } from 'astro:assets';
 import portrait from '@/assets/portrait/farrukh-inomov-code.png';
+import ScrollMotion from '@/components/site/ScrollMotion.astro';
 import SiteFooter from '@/components/site/SiteFooter.astro';
 import SiteHeader from '@/components/site/SiteHeader.astro';
 import { profile } from '@/data/profile';
@@ -16,7 +17,6 @@ import {
 } from '@/i18n/locales';
 import { pageMeta } from '@/i18n/pages';
 import { pathFor, type RouteKey } from '@/i18n/routes';
-import { useTranslations } from '@/i18n/ui';
 import { OG_IMAGE_SIZE, ogImagePath } from '@/seo/og';
 import {
   graph,
@@ -44,6 +44,10 @@ interface Props {
   structuredData?: JsonLd[];
   /** Marks the page as an article for link previews. */
   article?: { published: Date; updated?: Date | undefined; tags: readonly string[] };
+  /** The start page closes with the full-screen call to action (see SiteFooter). */
+  closingFooter?: boolean;
+  /** What the page is, for the design checks (`<html data-type>`, `page-type`, `site-kind`). */
+  pageType?: 'service';
 }
 
 /** Browser UI colour per theme; matches `--color-bg` in tokens.css. */
@@ -58,9 +62,10 @@ const {
   noindex = false,
   ogImage = ogImagePath(locale, 'home'),
   structuredData = [],
+  closingFooter = false,
+  pageType,
   article,
 } = Astro.props;
-const t = useTranslations(locale);
 
 const fullTitle = title
   ? `${title} – ${profile.name}`
@@ -77,7 +82,7 @@ const rssUrl = `${pathFor('blog', locale)}/rss.xml`;
 ---
 
 <!doctype html>
-<html lang={LANG_TAG[locale]} data-theme="light">
+<html lang={LANG_TAG[locale]} data-theme="light" data-type={pageType}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -142,6 +147,13 @@ const rssUrl = `${pathFor('blog', locale)}/rss.xml`;
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {pageType && (
+      <>
+        <meta name="page-type" content={pageType} />
+        <meta name="site-kind" content="other" />
+      </>
+    )}
+    <slot name="head" />
 
     <!-- Not preloaded: a preload competes with the render-blocking CSS on slow connections
          (measured: LCP 1.9 s with, 1.5 s without). Text paints at once in the metric-matched
@@ -170,40 +182,13 @@ const rssUrl = `${pathFor('blog', locale)}/rss.xml`;
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#main">
-      {t('a11y.skip')}
-    </a>
     <SiteHeader locale={locale} route={route} alternates={alternates} />
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter locale={locale} />
-    <script>
-      import '@/scripts/motion';
-    </script>
+    <SiteFooter locale={locale} closing={closingFooter} />
+    {!closingFooter && <ScrollMotion />}
   </body>
 </html>
 
-<style>
-  .skip-link {
-    position: fixed;
-    inset-block-start: var(--space-3);
-    inset-inline-start: var(--space-3);
-    z-index: 100;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-control);
-    background: var(--color-signal);
-    color: var(--color-signal-contrast);
-    font-weight: 600;
-    text-decoration: none;
-    transform: translateY(-200%);
-  }
-
-  .skip-link:focus-visible {
-    transform: none;
-  }
-
-  main:focus {
-    outline: none;
-  }
-</style>
+<style></style>

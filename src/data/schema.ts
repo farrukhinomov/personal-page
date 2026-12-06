@@ -59,8 +59,13 @@ const projectSection = z.object({
 /** An image path from the repository root, e.g. `src/assets/projects/x/shot.png`. */
 const imageAsset = z.string().regex(/^src\/assets\/[\w/-]+\.(png|jpe?g|webp)$/);
 
-/** One screenshot per site theme, with alt text. */
-const themedScreenshot = z.object({ light: imageAsset, dark: imageAsset, alt: localized });
+/** One screenshot per site theme, with alt text and a short title naming the screen it shows. */
+const themedScreenshot = z.object({
+  light: imageAsset,
+  dark: imageAsset,
+  alt: localized,
+  title: localized.optional(),
+});
 
 export const projectSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),

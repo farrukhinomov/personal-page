@@ -29,9 +29,9 @@ test('opens on the Message form and switches by keyboard, keeping the hash', asy
 
 test('a link to #intro-call opens the booking, also from the home page', async ({ page }) => {
   await page.goto('/');
-  // The contact band fades in once it scrolls into view.
-  const link = page.getByRole('link', { name: 'Intro Call buchen' });
-  await page.locator('.contact-band').scrollIntoViewIfNeeded();
+  // The start page's closing footer links to the booking.
+  const link = page.locator('footer.closing').getByRole('link', { name: 'Intro Call buchen' });
+  await link.scrollIntoViewIfNeeded();
   await link.click();
 
   await expect(page).toHaveURL('/kontakt#intro-call');

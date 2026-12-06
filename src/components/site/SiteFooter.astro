@@ -1,4 +1,5 @@
 ---
+import ButtonLink from '@/components/ui/ButtonLink.astro';
 import { profile } from '@/data/profile';
 import type { Locale } from '@/i18n/locales';
 import { pathFor } from '@/i18n/routes';
@@ -6,9 +7,14 @@ import { useTranslations } from '@/i18n/ui';
 
 interface Props {
   locale: Locale;
+  /**
+   * The start page closes with the call to action and the links as one screen
+   * (`footer.closing`); every other page keeps the slim footer.
+   */
+  closing?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, closing = false } = Astro.props;
 const t = useTranslations(locale);
 const year = new Date().getFullYear();
 
@@ -22,32 +28,125 @@ const legalLinks = [
   { href: pathFor('imprint', locale), label: t('nav.imprint') },
   { href: pathFor('privacy', locale), label: t('nav.privacy') },
 ];
+
+const close = {
+  de: {
+    title: 'Sie suchen einen Full-Stack-.NET-Engineer, der Verantwortung übernimmt?',
+    body: 'Schreiben Sie mir – ich antworte persönlich, meist innerhalb von zwei Werktagen.',
+    primary: 'Kontakt aufnehmen',
+    call: 'Intro Call buchen',
+    contact: 'Kontakt',
+    elsewhere: 'Profile',
+    site: 'Website',
+    trademarks: 'Produktnamen und Logos sind Marken ihrer Inhaber.',
+  },
+  en: {
+    title: 'Looking for a full-stack .NET engineer who takes ownership?',
+    body: 'Write to me – I answer personally, usually within two working days.',
+    primary: 'Get in touch',
+    call: 'Book an intro call',
+    contact: 'Contact',
+    elsewhere: 'Profiles',
+    site: 'Site',
+    trademarks: 'Product names and logos are trademarks of their owners.',
+  },
+}[locale];
+
+const columns = [
+  {
+    title: close.contact,
+    links: [
+      { href: `mailto:${profile.email}`, label: profile.email },
+      { href: `${pathFor('contact', locale)}#intro-call`, label: close.call },
+    ],
+  },
+  {
+    title: close.elsewhere,
+    links: [
+      { href: profile.links.github, label: 'GitHub', rel: 'me noopener' },
+      { href: profile.links.linkedin, label: 'LinkedIn', rel: 'me noopener' },
+    ],
+  },
+  {
+    title: close.site,
+    links: [
+      { href: pathFor('projects', locale), label: t('nav.projects') },
+      { href: pathFor('blog', locale), label: t('nav.blog') },
+      { href: pathFor('about', locale), label: t('nav.about') },
+    ],
+  },
+];
 ---
 
-<footer class="site-footer">
-  <div class="container footer-grid">
-    <p class="copyright">
-      © {year} {profile.name}
-    </p>
-    <ul class="links">
-      {links.map((link) => (
-        <li>
-          <a href={link.href} rel={link.href.startsWith('http') ? 'me noopener' : undefined}>
-            {link.label}
-          </a>
-        </li>
-      ))}
-    </ul>
-    <ul class="links legal">
-      {legalLinks.map((link) => (
-        <li>
-          <a href={link.href}>{link.label}</a>
-        </li>
-      ))}
-    </ul>
-    <p class="built-with">{t('footer.builtWith')}</p>
-  </div>
-</footer>
+{closing ? (
+  <footer class="closing" aria-labelledby="closing-title">
+    <div class="container wrap closing-inner">
+      <div class="close-row">
+        <div class="close-text">
+          <h2 id="closing-title">{close.title}</h2>
+          <p>{close.body}</p>
+        </div>
+        <ButtonLink href={pathFor('contact', locale)}>{close.primary}</ButtonLink>
+      </div>
+      <div class="foot">
+        <div class="columns">
+          {columns.map((column) => (
+            <div class="column">
+              <h3>{column.title}</h3>
+              <ul>
+                {column.links.map((link) => (
+                  <li>
+                    <a href={link.href} rel={'rel' in link ? link.rel : undefined}>
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div class="legal-row">
+          <p>
+            © {year} {profile.name}
+          </p>
+          <ul>
+            {legalLinks.map((link) => (
+              <li>
+                <a href={link.href}>{link.label}</a>
+              </li>
+            ))}
+          </ul>
+          <p class="note">{close.trademarks}</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+) : (
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <p class="copyright">
+        © {year} {profile.name}
+      </p>
+      <ul class="links">
+        {links.map((link) => (
+          <li>
+            <a href={link.href} rel={link.href.startsWith('http') ? 'me noopener' : undefined}>
+              {link.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ul class="links legal">
+        {legalLinks.map((link) => (
+          <li>
+            <a href={link.href}>{link.label}</a>
+          </li>
+        ))}
+      </ul>
+      <p class="built-with">{t('footer.builtWith')}</p>
+    </div>
+  </footer>
+)}
 
 <style>
   .site-footer {
@@ -86,5 +185,148 @@ const legalLinks = [
 
   .built-with {
     margin-inline-start: auto;
+  }
+
+  /*
+   * The start page's close: one screen, row 1 the call to action (the heading and a line on the
+   * left, the main button on the right), row 2 the link columns and the legal row at its foot.
+   */
+  .closing {
+    box-sizing: border-box;
+    block-size: 100svh;
+    padding-block: calc(var(--header-height) + 3.5rem) 4.5rem;
+  }
+
+  .closing-inner {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: var(--space-7);
+    block-size: 100%;
+  }
+
+  .close-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: end;
+  }
+
+  @media (min-width: 60rem) {
+    .close-row {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .close-text {
+      grid-column: 1 / span 8;
+    }
+
+    .close-row > :global(a) {
+      grid-column: 9 / span 4;
+      justify-self: end;
+    }
+  }
+
+  .close-text h2 {
+    max-width: 22ch;
+    font-size: var(--step-3);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .close-text p {
+    max-width: 50ch;
+    margin-block-start: var(--space-4);
+    font-size: var(--step-1);
+  }
+
+  .foot {
+    display: grid;
+    align-content: end;
+    gap: var(--space-6);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-6) 24px;
+  }
+
+  .column h3 {
+    color: var(--color-fg-muted);
+    font-size: var(--step--1);
+    font-weight: 500;
+  }
+
+  .column ul,
+  .legal-row ul {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-start: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Footer words rest bare and draw a 1px line under the word on hover. */
+  .column a,
+  .legal-row a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+
+  .column a::after,
+  .legal-row a::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0.6rem;
+    block-size: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  .column a:hover::after,
+  .legal-row a:hover::after,
+  .column a:focus-visible::after,
+  .legal-row a:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .legal-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-6);
+    padding-block-start: var(--space-4);
+    color: var(--color-fg-muted);
+    font-size: var(--step--1);
+  }
+
+  .legal-row ul {
+    display: flex;
+    gap: var(--space-5);
+    margin: 0;
+  }
+
+  .legal-row a {
+    color: inherit;
+  }
+
+  .note {
+    margin-inline-start: auto;
+  }
+
+  /* Phones: at least one screen, growing with what it holds. */
+  @media (max-width: 39.99rem) {
+    .closing {
+      block-size: auto;
+      min-block-size: 100lvh;
+    }
   }
 </style>

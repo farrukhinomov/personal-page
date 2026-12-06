@@ -1,8 +1,7 @@
 ---
-import ContactBand from '@/components/home/ContactBand.astro';
 import CurrentWork from '@/components/home/CurrentWork.astro';
-import FeaturedProjects from '@/components/home/FeaturedProjects.astro';
 import Hero from '@/components/home/Hero.astro';
+import ProjectChapters from '@/components/home/ProjectChapters.astro';
 import TerminalSection from '@/components/home/TerminalSection.astro';
 import { projects } from '@/data/projects';
 import type { Locale } from '@/i18n/locales';
@@ -16,8 +15,8 @@ interface Props {
 const { locale } = Astro.props;
 
 /*
- * The start page shows the featured Projects side by side. FlowPro leads here because it is the
- * .NET work the page pitches; the Projects page keeps the data order, with KRITIS GRC first.
+ * The start page tells the featured Projects as chapters, FlowPro first because it is the .NET work
+ * the page pitches; the Projects page keeps the data order, with KRITIS GRC first.
  */
 const HOME_ORDER = ['flowpro', 'kritis-grc'];
 const rank = (slug: string) => {
@@ -29,10 +28,56 @@ const featured = projects
   .sort((a, b) => rank(a.slug) - rank(b.slug));
 ---
 
-<BaseLayout locale={locale} route="home" alternates={alternatesFor('home')}>
+<!--
+  Plan (design kit, kind service): hero one screen; the projects as the dealt moment
+  photo-chapters (four screens live); recent work on the surface band, one screen; the terminal,
+  one screen; footer.closing, one screen. Close: close-word head row without the name (no
+  photograph for close-photo); footer: footer-columns; rhythm: surface-pairs; buttons: solid.
+-->
+<BaseLayout
+  locale={locale}
+  route="home"
+  alternates={alternatesFor('home')}
+  closingFooter
+  pageType="service"
+>
+  <Fragment slot="head">
+    <script is:inline>
+      document.documentElement.classList.add('m-enter');
+      setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
+    </script>
+    <script is:inline>
+      document.documentElement.classList.add('mo-js');
+      setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500);
+    </script>
+    <link rel="modulepreload" href="/assets/moments/moments.js" />
+    <link rel="modulepreload" href="/assets/moments/lib.js" />
+    <link rel="modulepreload" href="/assets/moments/photo-chapters/moment.js" />
+    <script is:inline type="module" src="/assets/moments/moments.js"></script>
+  </Fragment>
+
   <Hero locale={locale} />
-  {featured.length > 0 && <FeaturedProjects locale={locale} projects={featured} />}
+  {featured.length > 0 && <ProjectChapters locale={locale} projects={featured} />}
   <CurrentWork locale={locale} />
   <TerminalSection locale={locale} alternates={alternatesFor('home')} />
-  <ContactBand locale={locale} />
 </BaseLayout>
+
+<style>
+  /*
+   * One section per screen: each section is exactly one screen, its heading at the top, the
+   * fixed header over its first rem. Phones: at least one screen, growing with what it holds.
+   */
+  :global(main > section.screen) {
+    box-sizing: border-box;
+    block-size: 100svh;
+    padding-block: calc(var(--header-height) + 3.5rem) 3rem;
+  }
+
+  @media (max-width: 39.99rem) {
+    :global(main > section.screen) {
+      block-size: auto;
+      min-block-size: 100lvh;
+      padding-block: calc(var(--header-height) + 2rem) 3rem;
+    }
+  }
+</style>

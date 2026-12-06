@@ -41,7 +41,10 @@ function disableMotion(): void {
   delete document.documentElement.dataset.motion;
 }
 
-if (window.matchMedia(REDUCED_MOTION).matches) {
+/** Pages without scroll motion (the start page) never load GSAP at all. */
+const HAS_MOTION = document.querySelector('[data-reveal], [data-trace]') !== null;
+
+if (window.matchMedia(REDUCED_MOTION).matches || !HAS_MOTION) {
   disableMotion();
 } else {
   afterLoad(() =>

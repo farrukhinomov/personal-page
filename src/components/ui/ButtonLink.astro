@@ -37,8 +37,14 @@ const { variant = 'primary', class: className, ...attrs } = Astro.props;
       box-shadow var(--duration-base) var(--ease-out);
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    .button:hover {
+      transform: translateY(-1px);
+    }
+  }
+
   .button:active {
-    transform: translateY(1px) scale(0.98);
+    transform: translateY(1px) scale(0.985);
   }
 
   .button--primary {

@@ -105,6 +105,7 @@ export const projects = projectsSchema.parse([
     screenshot: {
       light: 'src/assets/projects/kritis-grc/dashboard-light.png',
       dark: 'src/assets/projects/kritis-grc/dashboard-dark.png',
+      title: { de: 'Compliance-Übersicht', en: 'Compliance overview' },
       alt: {
         de: 'Übersicht des KRITIS-GRC-Prototyps mit fiktiven Demodaten: Compliance je Framework und Anlage, Restrisiko-Matrix, Top-5-Risiken und Fristen',
         en: 'Overview screen of the KRITIS GRC prototype with fictional demo data: compliance per framework and facility, residual risk matrix, top five risks and deadlines',
@@ -264,6 +265,7 @@ export const projects = projectsSchema.parse([
     screenshot: {
       light: 'src/assets/projects/flowpro/timesheet-light.png',
       dark: 'src/assets/projects/flowpro/timesheet-dark.png',
+      title: { de: 'Monatlicher Stundenzettel', en: 'Monthly timesheet' },
       alt: {
         de: 'Monatlicher Stundenzettel in FlowPro mit fiktiven Demodaten: Soll- und Ist-Stunden, Flexsaldo und eine Zeitleiste je Tag mit Arbeitszeit und Pausen',
         en: 'Monthly timesheet in FlowPro with fictional demo data: target and worked hours, flex balance and a timeline per day with working time and breaks',
@@ -273,6 +275,7 @@ export const projects = projectsSchema.parse([
       {
         light: 'src/assets/projects/flowpro/approval-light.png',
         dark: 'src/assets/projects/flowpro/approval-dark.png',
+        title: { de: 'Urlaubsantrag freigeben', en: 'Approving a vacation request' },
         alt: {
           de: 'Dialog zur Prüfung eines Urlaubsantrags in FlowPro mit verborgener Begründung und den Schaltflächen Ablehnen und Genehmigen',
           en: 'Dialog for reviewing a vacation request in FlowPro, with the reason hidden and the buttons Reject and Approve',
@@ -285,6 +288,7 @@ export const projects = projectsSchema.parse([
       {
         light: 'src/assets/projects/flowpro/privacy-light.png',
         dark: 'src/assets/projects/flowpro/privacy-dark.png',
+        title: { de: 'Sichtbarkeit je Abwesenheitsart', en: 'Visibility per absence type' },
         alt: {
           de: 'Einstellungen der Abwesenheitsarten in FlowPro mit der Sichtbarkeit für Teammitglieder, Führungskräfte und HR/Administration',
           en: 'Absence type settings in FlowPro with the visibility for teammates, managers and HR/admins',
