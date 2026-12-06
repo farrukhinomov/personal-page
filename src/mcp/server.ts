@@ -30,7 +30,7 @@ import { registerWriteTools, type WriteServices } from './write-tools';
 export const SERVER_INFO = { name: SERVER_NAME, title: 'Farrukh Inomov', version: SERVER_VERSION };
 
 const INSTRUCTIONS = [
-  'The portfolio of Farrukh Inomov, a senior full-stack developer for C#/.NET, React and TypeScript in Saarbrücken, Germany.',
+  'The portfolio of Farrukh Inomov, a senior full-stack software engineer for C#/.NET, React and TypeScript in Saarbrücken, Germany.',
   'Start with get_profile; get_experience, get_skills and the project and blog tools add detail.',
   'Every tool answers in German or English (lang: "de" or "en") with links to the matching pages.',
   'To get in touch, send_message writes to Farrukh, and get_available_slots and book_call request a 30-minute intro call; confirm the details with the user before calling them.',

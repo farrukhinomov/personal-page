@@ -4,11 +4,11 @@ import Icon from '@/components/ui/Icon.astro';
 import PortraitBackdrop from '@/components/ui/PortraitBackdrop.astro';
 import { cvPath } from '@/cv/paths';
 import { yearsSince } from '@/data/dates';
+import { experience } from '@/data/experience';
 import { profile } from '@/data/profile';
-import { projects } from '@/data/projects';
 import type { Locale } from '@/i18n/locales';
 import { pageMeta } from '@/i18n/pages';
-import { childPathFor } from '@/i18n/routes';
+import { pathFor } from '@/i18n/routes';
 
 interface Props {
   locale: Locale;
@@ -16,31 +16,44 @@ interface Props {
 
 const { locale } = Astro.props;
 const years = yearsSince(profile.developerSince);
-// The flagship is the first Project; the hero points recruiters straight to it.
-const [flagship] = projects;
+const current = experience.find((entry) => entry.kind === 'work' && entry.end === null);
+// The two languages a team would work in with Farrukh, in profile order.
+const workingLanguages = profile.languages
+  .slice(0, 2)
+  .map((language) => language.name[locale])
+  .join(' · ');
 
 const copy = {
   de: {
     intro: `${profile.name}, Saarbrücken`,
     stack: ['C#/.NET', 'React/TypeScript', 'Python/Django', 'AI-gestützte Entwicklung'],
     stackLabel: 'Schwerpunkte',
-    lead: 'Ich entwickle zuverlässige Business- und Compliance-Software – von der Architektur bis zum getesteten Deployment. Meine berufliche Grundlage ist die Entwicklung und der Betrieb von .NET-Anwendungen; in meinem GRC-Eigenprojekt setze ich einen React/TypeScript-Prototyp um und baue das Python/Django-/FastAPI-Backend schrittweise aus.',
-    experience: `${years}+ Jahre Berufserfahrung in der Softwareentwicklung`,
-    flagship: (name: string) => `${name} ansehen`,
-    source: 'GitHub / Architektur',
+    lead: 'Ich entwickle zuverlässige Business- und Compliance-Software mit .NET – von der Architektur bis zum getesteten Deployment beim Kunden, im Frontend mit React und TypeScript.',
+    factsLabel: 'Auf einen Blick',
+    years: 'Jahre im Beruf',
+    employer: 'Aktueller Arbeitgeber',
+    languages: 'Arbeitssprachen',
+    contact: 'Kontakt aufnehmen',
     cv: 'Lebenslauf herunterladen (PDF)',
+    github: 'GitHub-Profil',
   },
   en: {
     intro: `${profile.name}, Saarbrücken, Germany`,
     stack: ['C#/.NET', 'React/TypeScript', 'Python/Django', 'AI-assisted development'],
     stackLabel: 'Focus areas',
-    lead: 'I build reliable business and compliance software – from the architecture to a tested deployment. My professional foundation is building and running .NET applications; in my own GRC project I am building a React/TypeScript prototype and growing the Python/Django/FastAPI backend step by step.',
-    experience: `${years}+ years of professional software development`,
-    flagship: (name: string) => `View ${name}`,
-    source: 'GitHub / architecture',
+    lead: 'I build reliable business and compliance software on .NET – from the architecture to a tested deployment at the customer, with React and TypeScript on the front end.',
+    factsLabel: 'At a glance',
+    years: 'Years in the profession',
+    employer: 'Current employer',
+    languages: 'Working languages',
+    contact: 'Get in touch',
     cv: 'Download CV (PDF)',
+    github: 'GitHub profile',
   },
 }[locale];
+
+// "INTEX EDV-Software GmbH" without the legal form, so the fact stays short.
+const employer = current?.organization.replace(/\s+(GmbH|AG|UG|SE)$/, '');
 
 // Words are wrapped individually for the load sequence; spaces stay real text nodes.
 const titleWords = pageMeta('home', locale).title.split(' ');
@@ -73,29 +86,32 @@ const titleWords = pageMeta('home', locale).title.split(' ');
       <p class="lead enter" style="--delay: 420ms">
         {copy.lead}
       </p>
-      <p class="experience enter" style="--delay: 480ms">
-        {copy.experience}
-      </p>
-      {flagship && (
-        <div class="actions enter" style="--delay: 560ms">
-          <ButtonLink href={childPathFor('projects', locale, flagship.slug)}>
-            {copy.flagship(flagship.name)}
-          </ButtonLink>
-          <ButtonLink href={cvPath(locale)} variant="secondary" download>
-            {copy.cv}
-          </ButtonLink>
-          {flagship.visibility === 'public' && (
-            <ButtonLink
-              href={`https://github.com/${flagship.repository}#readme`}
-              variant="secondary"
-              rel="noopener"
-            >
-              <Icon name="github" />
-              {copy.source}
-            </ButtonLink>
-          )}
+      <dl class="facts enter" style="--delay: 480ms" aria-label={copy.factsLabel}>
+        <div>
+          <dt>{copy.years}</dt>
+          <dd>{years}+</dd>
         </div>
-      )}
+        {employer && (
+          <div>
+            <dt>{copy.employer}</dt>
+            <dd>{employer}</dd>
+          </div>
+        )}
+        <div>
+          <dt>{copy.languages}</dt>
+          <dd>{workingLanguages}</dd>
+        </div>
+      </dl>
+      <div class="actions enter" style="--delay: 560ms">
+        <ButtonLink href={pathFor('contact', locale)}>{copy.contact}</ButtonLink>
+        <ButtonLink href={cvPath(locale)} variant="secondary" download>
+          {copy.cv}
+        </ButtonLink>
+        <ButtonLink href={profile.links.github} variant="secondary" rel="noopener">
+          <Icon name="github" />
+          {copy.github}
+        </ButtonLink>
+      </div>
     </div>
   </div>
 </section>
@@ -206,9 +222,38 @@ const titleWords = pageMeta('home', locale).title.split(' ');
     line-height: 1.5;
   }
 
-  .experience {
+  /* The facts recruiters scan for, set as values rather than a footnote. */
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .facts div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-signal);
+  }
+
+  /* On phones the buttons come first, so they are on the first screen; the facts follow. */
+  @media (max-width: 47.99rem) {
+    .facts {
+      order: 1;
+    }
+  }
+
+  .facts dt {
     color: var(--color-fg-muted);
     font-size: var(--step--1);
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: var(--step-0);
+    font-weight: 600;
+    line-height: 1.2;
   }
 
   .actions {

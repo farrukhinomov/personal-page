@@ -1,6 +1,5 @@
 ---
 import ButtonLink from '@/components/ui/ButtonLink.astro';
-import { profile } from '@/data/profile';
 import type { Locale } from '@/i18n/locales';
 import { pathFor } from '@/i18n/routes';
 
@@ -12,13 +11,13 @@ const { locale } = Astro.props;
 
 const copy = {
   de: {
-    title: 'Sie suchen einen .NET-Entwickler, der Verantwortung übernimmt?',
+    title: 'Sie suchen einen Full-Stack-.NET-Engineer, der Verantwortung übernimmt?',
     body: 'Schreiben Sie mir – ich antworte persönlich.',
     primary: 'Kontakt aufnehmen',
     call: 'Intro Call buchen',
   },
   en: {
-    title: 'Looking for a .NET developer who takes ownership?',
+    title: 'Looking for a full-stack .NET engineer who takes ownership?',
     body: 'Write to me – I answer personally.',
     primary: 'Get in touch',
     call: 'Book an intro call',
@@ -36,9 +35,6 @@ const copy = {
       <ButtonLink href={pathFor('contact', locale)}>{copy.primary}</ButtonLink>
       <ButtonLink href={`${pathFor('contact', locale)}#intro-call`} variant="secondary">
         {copy.call}
-      </ButtonLink>
-      <ButtonLink href={`mailto:${profile.email}`} variant="secondary">
-        {profile.email}
       </ButtonLink>
     </div>
   </div>

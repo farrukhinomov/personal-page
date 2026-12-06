@@ -72,6 +72,8 @@ export const projectSchema = z.object({
   /** Private repositories are shown without a source link ("source on request"). */
   visibility: z.enum(['public', 'private']),
   homepage: z.url().optional(),
+  /** Where the Project stands, e.g. "Prototype with live demo"; shown instead of a bare year. */
+  status: localized.optional(),
   tagline: localized,
   description: localized,
   stack: z.array(text).min(1),

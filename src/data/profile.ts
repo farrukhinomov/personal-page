@@ -3,8 +3,8 @@ import { profileSchema } from './schema';
 export const profile = profileSchema.parse({
   name: 'Farrukh Inomov',
   headline: {
-    de: 'Senior Full-Stack-Entwickler für C#/.NET, React und TypeScript',
-    en: 'Senior full-stack developer for C#/.NET, React and TypeScript',
+    de: 'Senior Full-Stack Software Engineer für C#/.NET, React und TypeScript',
+    en: 'Senior Full-Stack Software Engineer for C#/.NET, React and TypeScript',
   },
   summary: {
     de: 'Ich entwickle Business-Software, die im Alltag zuverlässig läuft – von der Architektur bis zum Betrieb beim Kunden. Mir sind saubere Architektur, automatisierte Tests und nachvollziehbar dokumentierte Entscheidungen wichtig.',
