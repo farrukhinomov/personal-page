@@ -11,34 +11,29 @@ const { locale, alternates } = Astro.props;
 
 const copy = {
   de: {
-    title: 'Lieber tippen?',
+    title: 'Das Portfolio als Terminal',
     lead: 'Dieselben Informationen als Befehle – probieren Sie whoami, projects oder skills.',
   },
   en: {
-    title: 'Rather type?',
+    title: 'The portfolio as a terminal',
     lead: 'The same information as commands – try whoami, projects or skills.',
   },
 }[locale];
 ---
 
-<section class="terminal-section" aria-labelledby="terminal-title">
-  <div class="container layout">
+<section class="terminal-section screen" aria-labelledby="terminal-title">
+  <div class="container wrap layout">
     <header>
-      <h2 id="terminal-title" data-reveal="lines">
-        {copy.title}
-      </h2>
+      <h2 id="terminal-title">{copy.title}</h2>
       <p class="lead">{copy.lead}</p>
     </header>
-    <Terminal locale={locale} alternates={alternates} />
+    <div class="console" data-visual>
+      <Terminal locale={locale} alternates={alternates} />
+    </div>
   </div>
 </section>
 
 <style>
-  .terminal-section {
-    padding-block: var(--space-8);
-    border-block-start: 1px solid var(--color-line);
-  }
-
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -46,10 +41,19 @@ const copy = {
     align-items: start;
   }
 
+  /* Twelve columns with a 24px gap: the right column starts on line 7, like every split. */
   @media (min-width: 60rem) {
     .layout {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      gap: var(--space-7);
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    header {
+      grid-column: 1 / span 6;
+    }
+
+    .console {
+      grid-column: 7 / span 6;
     }
   }
 
@@ -60,6 +64,5 @@ const copy = {
   .lead {
     max-width: 40ch;
     margin-block-start: var(--space-3);
-    color: var(--color-fg-muted);
   }
 </style>

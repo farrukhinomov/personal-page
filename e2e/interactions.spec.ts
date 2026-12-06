@@ -13,7 +13,7 @@ function terminal(page: Page) {
 }
 
 test.describe('terminal', () => {
-  // No self-typing demo, so every test starts from the welcome lines.
+  // The screen opens with whoami already answered; reduced motion keeps the rest still.
   test.use({ reducedMotion: 'reduce' });
 
   test.beforeEach(async ({ page }) => {

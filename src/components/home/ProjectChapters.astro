@@ -1,0 +1,209 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import type { Project } from '@/data/schema';
+import type { Locale } from '@/i18n/locales';
+import { childPathFor, pathFor } from '@/i18n/routes';
+
+interface Props {
+  locale: Locale;
+  projects: readonly Project[];
+}
+
+const { locale, projects } = Astro.props;
+
+const names = projects.map((project) => project.name);
+const copy = {
+  de: {
+    title: 'Meine Software, Bildschirm für Bildschirm',
+    lead: `${names.join(' und ')}: eigene Projekte neben dem Beruf, so wie man sie benutzt.`,
+    all: 'Alle Projekte',
+  },
+  en: {
+    title: 'My software, screen by screen',
+    lead: `${names.join(' and ')}: my own projects, built alongside my job, as people use them.`,
+    all: 'All projects',
+  },
+}[locale];
+
+interface Chapter {
+  project: Project;
+  /** The light screenshot; the stage shows one picture per chapter. */
+  image: string;
+  alt: string;
+  title: string;
+  lines: string;
+}
+
+/*
+ * One chapter per screenshot: FlowPro's timesheet and two of its gallery screens, then KRITIS GRC.
+ * The words are the screenshot's own description, so nothing is said that the data does not say.
+ */
+const chapters: Chapter[] = projects.flatMap((project): Chapter[] => {
+  const shots = [
+    ...(project.screenshot
+      ? [
+          {
+            image: project.screenshot.light,
+            alt: project.screenshot.alt,
+            title: project.screenshot.title,
+            lines: project.tagline,
+          },
+        ]
+      : []),
+    ...(project.gallery ?? []).map((shot) => ({
+      image: shot.light,
+      alt: shot.alt,
+      title: shot.title,
+      lines: shot.caption,
+    })),
+  ];
+  return shots.map((shot) => ({
+    project,
+    image: shot.image,
+    alt: shot.alt[locale],
+    title: shot.title ? `${project.name}: ${shot.title[locale]}` : project.name,
+    lines: shot.lines[locale],
+  }));
+});
+
+const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/**/*.{png,jpg,jpeg,webp}');
+
+async function optimized(path: string) {
+  const file = images[`/${path}`];
+  if (!file) throw new Error(`Project screenshot not found: ${path}`);
+  const source = (await file()).default;
+  return getImage({ src: source, widths: [800, 1200, 1600, 2400], format: 'webp' });
+}
+
+const pictures = await Promise.all(chapters.map((chapter) => optimized(chapter.image)));
+---
+
+<!--
+  The page's one dealt moment (photo-chapters, from the design kit in public/assets/moments). Live,
+  the section holds on screen while each next screenshot is uncovered over the one before; at rest
+  (reduced motion, no script) the chapters stand side by side.
+-->
+<section class="chapters" data-moment="photo-chapters" aria-labelledby="chapters-title">
+  <div class="container wrap mo-ph">
+    <div class="mo-ph__head">
+      <h2 id="chapters-title">{copy.title}</h2>
+      <p>
+        {copy.lead} <a href={pathFor('projects', locale)}>{copy.all}</a>
+      </p>
+    </div>
+    <ol class="mo-ph__list">
+      {chapters.map((chapter, index) => {
+        const picture = pictures[index];
+        return (
+          <li class="mo-ph__ch">
+            <figure class="mo-ph__pic">
+              <img
+                src={picture?.src}
+                srcset={picture?.srcSet.attribute}
+                sizes="(min-width: 80rem) 76rem, calc(100vw - 2 * var(--gutter))"
+                alt={chapter.alt}
+                width={picture?.attributes.width}
+                height={picture?.attributes.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+            <h3>
+              <a href={childPathFor('projects', locale, chapter.project.slug)}>{chapter.title}</a>
+            </h3>
+            <p>{chapter.lines}</p>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>
+
+<style>
+  /* The kit's moment reads its own token names; here they point at the site's tokens. */
+  .chapters {
+    --bg: var(--color-bg);
+    --surface: var(--color-surface);
+    --ink: var(--color-fg);
+    --muted: var(--color-fg-muted);
+    --line: var(--color-line);
+    --accent: var(--color-signal);
+    --font-display: var(--font-sans);
+    --font-text: var(--font-sans);
+    --display-weight: 650;
+    --display-tracking: -0.03em;
+    --s-2: 8px;
+    --s-3: 12px;
+    --s-4: 16px;
+    --s-5: 24px;
+    --s-6: 32px;
+    --s-7: 48px;
+    --r-md: var(--radius-control);
+    --r-lg: var(--radius-panel);
+    --t-small: 14px;
+    --t-lead: 18px;
+    --t-h3: 28px;
+    --nav: var(--header-height);
+    --bar: 0px;
+
+    box-sizing: border-box;
+    padding-block: calc(var(--header-height) + 3.5rem) 3rem;
+  }
+
+  @media (max-width: 39.99rem) {
+    .chapters.chapters.is-live .mo-ph__pic > img {
+      object-fit: contain;
+      object-position: 50% 50%;
+    }
+  }
+
+  /* At rest (reduced motion, no script) the four chapters stand side by side in one screen. */
+  .chapters:not(.is-live) .mo-ph__pic > img {
+    max-block-size: 30svh;
+  }
+
+  .chapters:not(.is-live) .mo-ph__ch p {
+    font-size: var(--step--1);
+  }
+
+  /* Phones at rest: the four chapters stacked stay within two screens. */
+  @media (max-width: 39.99rem) {
+    .chapters:not(.is-live) .mo-ph__list {
+      gap: var(--space-4);
+    }
+
+    .chapters:not(.is-live) .mo-ph__pic > img {
+      aspect-ratio: 2 / 1;
+    }
+
+    .chapters:not(.is-live) .mo-ph__pic {
+      margin-block-end: var(--space-1);
+    }
+  }
+
+  h2 {
+    font-size: var(--step-3);
+  }
+
+  .mo-ph__head p {
+    color: var(--color-fg);
+  }
+
+  /* Screenshots are read from the top: the toolbar and title stay in frame when cropped. */
+  .mo-ph__pic img {
+    object-position: 0 0;
+  }
+
+  .mo-ph__ch h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    text-decoration: none;
+  }
+
+  .mo-ph__ch h3 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>

@@ -1,6 +1,5 @@
 ---
 import ButtonLink from '@/components/ui/ButtonLink.astro';
-import Icon from '@/components/ui/Icon.astro';
 import PortraitBackdrop from '@/components/ui/PortraitBackdrop.astro';
 import { cvPath } from '@/cv/paths';
 import { yearsSince } from '@/data/dates';
@@ -35,7 +34,6 @@ const copy = {
     languages: 'Arbeitssprachen',
     contact: 'Kontakt aufnehmen',
     cv: 'Lebenslauf herunterladen (PDF)',
-    github: 'GitHub-Profil',
   },
   en: {
     intro: `${profile.name}, Saarbrücken, Germany`,
@@ -48,7 +46,6 @@ const copy = {
     languages: 'Working languages',
     contact: 'Get in touch',
     cv: 'Download CV (PDF)',
-    github: 'GitHub profile',
   },
 }[locale];
 
@@ -59,69 +56,74 @@ const employer = current?.organization.replace(/\s+(GmbH|AG|UG|SE)$/, '');
 const titleWords = pageMeta('home', locale).title.split(' ');
 ---
 
-<section class="hero" aria-labelledby="hero-title">
-  <PortraitBackdrop />
-  <div class="container hero-inner">
-    <div class="copy">
-      <p class="intro enter" style="--delay: 0ms">
-        {copy.intro}
-      </p>
-      <h1 id="hero-title" class="title">
-        {titleWords.map((word, index) => (
-          <>
-            <span class="word" style={`--delay: ${80 + index * 55}ms`}>
-              {word}
-            </span>
-            {index < titleWords.length - 1 && ' '}
-          </>
-        ))}
-      </h1>
-      <div class="stack-clip enter" style="--delay: 320ms">
-        <ul class="stack" aria-label={copy.stackLabel}>
-          {copy.stack.map((item) => (
-            <li>{item}</li>
+<section class="hero" data-enter aria-labelledby="hero-title">
+  <div class="container wrap hero-inner">
+    <div class="hero-text">
+      <div class="copy">
+        <p class="intro enter" style="--delay: 0ms">
+          {copy.intro}
+        </p>
+        <h1 id="hero-title" class="title">
+          {titleWords.map((word, index) => (
+            <>
+              <span class="word" style={`--delay: ${80 + index * 55}ms`}>
+                {word}
+              </span>
+              {index < titleWords.length - 1 && ' '}
+            </>
           ))}
-        </ul>
-      </div>
-      <p class="lead enter" style="--delay: 420ms">
-        {copy.lead}
-      </p>
-      <dl class="facts enter" style="--delay: 480ms" aria-label={copy.factsLabel}>
-        <div>
-          <dt>{copy.years}</dt>
-          <dd>{years}+</dd>
+        </h1>
+        <div class="stack-clip enter" style="--delay: 320ms">
+          <ul class="stack" aria-label={copy.stackLabel}>
+            {copy.stack.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
         </div>
-        {employer && (
+        <p class="lead enter" style="--delay: 420ms">
+          {copy.lead}
+        </p>
+        <dl class="facts enter" style="--delay: 480ms" aria-label={copy.factsLabel}>
           <div>
-            <dt>{copy.employer}</dt>
-            <dd>{employer}</dd>
+            <dt>{copy.years}</dt>
+            <dd>{years}+</dd>
           </div>
-        )}
-        <div>
-          <dt>{copy.languages}</dt>
-          <dd>{workingLanguages}</dd>
+          {employer && (
+            <div>
+              <dt>{copy.employer}</dt>
+              <dd>{employer}</dd>
+            </div>
+          )}
+          <div>
+            <dt>{copy.languages}</dt>
+            <dd>{workingLanguages}</dd>
+          </div>
+        </dl>
+        <div class="actions enter" style="--delay: 560ms">
+          <ButtonLink href={pathFor('contact', locale)}>{copy.contact}</ButtonLink>
+          <ButtonLink href={cvPath(locale)} variant="secondary" download>
+            {copy.cv}
+          </ButtonLink>
         </div>
-      </dl>
-      <div class="actions enter" style="--delay: 560ms">
-        <ButtonLink href={pathFor('contact', locale)}>{copy.contact}</ButtonLink>
-        <ButtonLink href={cvPath(locale)} variant="secondary" download>
-          {copy.cv}
-        </ButtonLink>
-        <ButtonLink href={profile.links.github} variant="secondary" rel="noopener">
-          <Icon name="github" />
-          {copy.github}
-        </ButtonLink>
+      </div>
+      <div class="portrait" data-enter-media>
+        <PortraitBackdrop placement="inline" />
       </div>
     </div>
   </div>
 </section>
 
 <style>
+  /*
+   * Exactly the first screen: the header sits over its top, the content starts under it and the
+   * next section never shows. Phones keep the one-screen box too (the portrait shrinks there).
+   */
   .hero {
     position: relative;
     isolation: isolate;
-    /* Starts small on phones, so the portrait row does not push the buttons below the fold. */
-    padding-block: clamp(1.5rem, 7vw, 8rem) var(--space-8);
+    box-sizing: border-box;
+    block-size: 100svh;
+    padding-block: calc(var(--header-height) + clamp(1rem, 4vh, 3.5rem)) clamp(1.5rem, 5vh, 4rem);
     overflow: hidden;
   }
 
@@ -139,7 +141,10 @@ const titleWords = pageMeta('home', locale).title.split(' ');
     opacity: 0.55;
   }
 
+  /* The text sits above the portrait layer. */
   .hero-inner {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
@@ -161,59 +166,60 @@ const titleWords = pageMeta('home', locale).title.split(' ');
     color: var(--color-fg-muted);
   }
 
-  /* Beside the portrait backdrop, the text keeps to the left (see PortraitBackdrop). */
-  @media (min-width: 72rem) {
+  /*
+   * The split: words on the left, the portrait on the right, both inside the page's edges.
+   * Phones and tablets: the portrait first and small, so the buttons stay on the first screen.
+   */
+  .hero-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .portrait {
+    order: -1;
+    justify-self: center;
+    inline-size: clamp(8rem, 36vw, 15rem);
+  }
+
+  @media (min-width: 60rem) {
+    .hero-text {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+      align-items: start;
+    }
+
     .copy {
-      max-inline-size: min(46rem, 54%);
+      grid-column: 1 / span 6;
+    }
+
+    .portrait {
+      order: 0;
+      grid-column: 7 / span 6;
+      justify-self: end;
+      inline-size: 100%;
     }
   }
 
   .title {
     max-width: 16ch;
     /* Smaller than --step-5 on phones, so the buttons stay above the fold. */
-    font-size: clamp(2.4rem, 1.6rem + 4vw, 5.25rem);
+    font-size: clamp(2.4rem, 1.6rem + 3.4vw, 4.5rem);
     line-height: var(--leading-tight);
     letter-spacing: -0.035em;
     font-weight: 650;
   }
 
-  /*
-   * The stack reads as one line; separators are drawn, so screen readers hear a plain list.
-   * Every item carries its dot in the padding before it. The list is shifted left by that
-   * padding and the wrapper clips what sticks out, so the dot of an item that starts a row
-   * is never seen, however the items wrap.
-   */
-  .stack-clip {
-    overflow: hidden;
-  }
-
+  /* The stack as mono words parted by space, so a wrapped line starts on the margin too. */
   .stack {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) 0;
-    margin-inline-start: -1.5em;
+    gap: var(--space-1) 1.25em;
     padding: 0;
     list-style: none;
     font-family: var(--font-mono);
     font-size: var(--step-0);
     font-weight: 500;
-  }
-
-  .stack li {
-    position: relative;
-    padding-inline-start: 1.5em;
-  }
-
-  .stack li::before {
-    content: '';
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-start: 0.6em;
-    width: 0.3em;
-    height: 0.3em;
-    translate: 0 -50%;
-    border-radius: 50%;
-    background: var(--color-signal);
   }
 
   .lead {
@@ -233,8 +239,8 @@ const titleWords = pageMeta('home', locale).title.split(' ');
     display: flex;
     flex-direction: column-reverse;
     gap: var(--space-1);
-    padding-inline-start: var(--space-3);
-    border-inline-start: 2px solid var(--color-signal);
+    padding-block-start: var(--space-2);
+    border-block-start: 2px solid var(--color-signal);
   }
 
   /* On phones the buttons come first, so they are on the first screen; the facts follow. */

@@ -2,7 +2,7 @@
 import type { Locale, Localized } from '@/i18n/locales';
 import { otherLocale } from '@/i18n/locales';
 import { jsonForScript } from '@/lib/html';
-import { buildCommandTable } from './commands';
+import { buildCommandTable, runCommand } from './commands';
 
 interface Props {
   locale: Locale;
@@ -10,7 +10,12 @@ interface Props {
 }
 
 const { locale, alternates } = Astro.props;
-const table = buildCommandTable({ locale, alternatePath: alternates[otherLocale(locale)] });
+const context = { locale, alternatePath: alternates[otherLocale(locale)] };
+const table = buildCommandTable(context);
+// The screen opens with one command already answered, so it shows what the terminal does
+// without typing by itself (nothing on the start page moves because the page scrolled).
+const DEMO_COMMAND = 'whoami';
+const demo = runCommand(DEMO_COMMAND, context).lines;
 
 const copy = {
   de: {
@@ -34,7 +39,7 @@ const copy = {
 const SUGGESTED = ['whoami', 'projects', 'skills', 'contact', 'help'] as const;
 ---
 
-<section class="terminal" aria-label={copy.label} data-terminal>
+<section class="terminal" aria-label={copy.label} data-terminal data-ui>
   <div class="title-bar">
     <span class="status" aria-hidden="true"></span>
     <span class="title">{copy.title}</span>
@@ -43,10 +48,16 @@ const SUGGESTED = ['whoami', 'projects', 'skills', 'contact', 'help'] as const;
   <div class="screen" role="log" aria-live="polite" aria-relevant="additions" data-screen>
     <p class="line line--muted">{copy.welcome}</p>
     <p class="line line--muted">{copy.hint}</p>
+    <p class="line line--input">{DEMO_COMMAND}</p>
+    {demo.map((line) => (
+      <p class={`line line--${line.kind}`}>
+        {line.kind === 'link' && line.href ? <a href={line.href}>{line.text}</a> : line.text}
+      </p>
+    ))}
   </div>
 
   <form class="prompt" data-form>
-    <label class="visually-hidden" for={`terminal-input-${locale}`}>
+    <label class="prompt-label" for={`terminal-input-${locale}`}>
       {copy.input}
     </label>
     <span class="caret" aria-hidden="true">
@@ -91,7 +102,7 @@ const SUGGESTED = ['whoami', 'projects', 'skills', 'contact', 'help'] as const;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    height: 26rem;
+    height: 30rem;
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-panel);
     background: var(--terminal-bg);
@@ -163,6 +174,7 @@ const SUGGESTED = ['whoami', 'projects', 'skills', 'contact', 'help'] as const;
 
   .prompt {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
@@ -188,14 +200,18 @@ const SUGGESTED = ['whoami', 'projects', 'skills', 'contact', 'help'] as const;
     color: var(--terminal-placeholder);
   }
 
-  /* The whole prompt row carries the focus ring, so it reads as one field. */
   input:focus-visible {
-    outline: none;
+    outline: 2px solid var(--terminal-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 
-  .prompt:has(input:focus-visible) {
-    outline: 2px solid var(--terminal-accent);
-    outline-offset: -2px;
+  /* The field's name, visible above the prompt: a placeholder is no label. */
+  .prompt-label {
+    flex-basis: 100%;
+    color: var(--terminal-placeholder);
+    font-size: var(--step--2);
+    letter-spacing: 0.02em;
   }
 
   .suggestions {
@@ -207,15 +223,17 @@ const SUGGESTED = ['whoami', 'projects', 'skills', 'contact', 'help'] as const;
     scrollbar-width: none;
   }
 
+  /* The commands are the page's secondary buttons: one shape, one height, one label size. */
   .suggestions button {
-    min-block-size: var(--target-size);
-    padding: 0.2rem var(--space-3);
-    border: 1px solid var(--terminal-chip-line);
-    border-radius: 999px;
+    min-block-size: 2.875rem;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--terminal-chip-fg);
     font: inherit;
-    font-size: var(--step--2);
+    font-size: var(--step--1);
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
     transition:

@@ -7,3 +7,5 @@ _docs
 playwright-report
 test-results
 .lighthouseci
+# Vendored design-kit files, kept identical to their source
+public/assets
