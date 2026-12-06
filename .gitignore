@@ -29,8 +29,5 @@ _docs/
 # logs
 *.log
 
-# local tool config
-.claude/
-
 # crash dumps
 *.stackdump
