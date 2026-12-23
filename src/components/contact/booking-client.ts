@@ -7,6 +7,7 @@
  */
 import { calendarWeeks, dateOf, firstWeekWithSlots, groupByDay } from './booking-calendar';
 import { setUpContactForm } from './form-client';
+import type { AnyFormStatus } from './form-refusal';
 
 interface PickerCopy {
   zone: string;
@@ -25,7 +26,7 @@ if (form) setUp(form);
 
 function setUp(form: HTMLFormElement): void {
   const copy = JSON.parse(form.dataset.picker ?? '{}') as PickerCopy;
-  const status = JSON.parse(form.dataset.status ?? '{}') as Record<string, string>;
+  const status = JSON.parse(form.dataset.status ?? '{}') as AnyFormStatus;
   const locale = form.dataset.locale ?? 'de';
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const find = <T extends HTMLElement>(selector: string) => form.querySelector<T>(selector);
@@ -69,32 +70,18 @@ function setUp(form: HTMLFormElement): void {
 
   // Callbacks run long after setup, when `load` below exists.
   const contactForm = setUpContactForm(form, {
-    prefix: 'booking',
-    fields: ['start', 'name', 'email', 'company', 'reason', 'link', 'consent'],
     endpoint: '/api/booking',
-    values: (data) => {
-      const text = (name: string) => String(data.get(name) ?? '').trim();
-      return {
-        start: text('start'),
-        timeZone,
-        name: text('name'),
-        email: text('email'),
-        company: text('company'),
-        reason: text('reason'),
-        link: text('link'),
-        consent: data.get('consent') === 'on',
-      };
-    },
+    extra: { timeZone },
     onSuccess: () => {
       const sentText = form.parentElement?.querySelector('[data-sent-text]');
       if (sentText)
         sentText.textContent = copy.sentText.replace('{slot}', full.format(new Date(start.value)));
     },
-    // Someone else took the Slot: back to step 1 with what is free now.
-    onError: (code) => {
-      if (code !== 'slot_unavailable') return;
-      showStep('pick');
-      void load(status.slot_unavailable);
+    onRefused: ({ code, fields }) => {
+      const taken = code === 'slot_unavailable';
+      if (taken || fields.includes('start')) showStep('pick');
+      // Someone else took the Slot: show what is free now.
+      if (taken) void load(status.slot_unavailable);
     },
   });
 
