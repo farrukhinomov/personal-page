@@ -1,20 +1,15 @@
 import { BOOKING_WINDOW_DAYS, parseBooking } from './booking';
-import type { BookingOutcome, BookingRequest } from './calcom';
+import { requestIntroCall, type IntroCallServices } from './intro-call';
 import type { RateLimitResult } from './rate-limit';
 import { rateLimitedResponse } from './rate-limit';
 import { errorResponse, okResponse } from './responses';
-import type { CountUsage } from './usage';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The outside world a booking touches, injected so tests run without network. */
-export interface BookingServices {
+export interface BookingServices extends IntroCallServices {
   verifyTurnstile(token: string, ip: string): Promise<boolean>;
   rateLimit(ip: string): Promise<RateLimitResult>;
-  slots(range: { from: Date; to: Date }): Promise<string[]>;
-  book(booking: BookingRequest): Promise<BookingOutcome>;
-  /** Counts outcomes for the weekly summary; never throws. */
-  count: CountUsage;
 }
 
 /** The days the Contact page offers: from today for the booking window. */
@@ -54,8 +49,7 @@ export async function handleSlots(
 
 /**
  * Handles one Intro Call request. Cheap checks run first; a booking counts against the daily
- * limit only once Turnstile has passed. The Slot is checked against Cal.com again, so only times
- * Cal.com itself offers can be booked, whatever the request says.
+ * limit only once Turnstile has passed.
  */
 export async function handleBooking(
   body: unknown,
@@ -79,61 +73,12 @@ export async function handleBooking(
   const limit = await services.rateLimit(ip);
   if (!limit.allowed) return rateLimitedResponse(limit.retryAfterSeconds);
 
-  try {
-    const outcome = await requestIntroCall({ ...booking, language: booking.locale }, services);
-    if (outcome !== 'requested') return slotUnavailable();
-  } catch (error) {
-    console.error('Booking an Intro Call failed.', error);
-    await services.count('booking:failed');
-    return errorResponse(502, 'booking_failed', 'The Intro Call could not be booked.');
+  switch (await requestIntroCall({ ...booking, language: booking.locale }, 'form', services)) {
+    case 'requested':
+      return okResponse();
+    case 'slot_unavailable':
+      return errorResponse(409, 'slot_unavailable', 'This time is no longer free.');
+    case 'failed':
+      return errorResponse(502, 'booking_failed', 'The Intro Call could not be booked.');
   }
-  await services.count('booking:form');
-  return okResponse();
-}
-
-export interface IntroCallRequest {
-  /** Start of the chosen Slot, as an ISO date with offset. */
-  start: string;
-  name: string;
-  email: string;
-  timeZone: string;
-  language: string;
-  company: string;
-  reason: string;
-  link: string;
-  /** A line Farrukh sees below the reason, e.g. that an AI assistant sent the request. */
-  note?: string;
-}
-
-/**
- * Books a checked request with Cal.com, for the Contact page and the MCP tool alike. The Slot is
- * checked against Cal.com again, so only times Cal.com itself offers can be booked. Throws when
- * Cal.com fails.
- */
-export async function requestIntroCall(
-  booking: IntroCallRequest,
-  services: Pick<BookingServices, 'slots' | 'book'>,
-): Promise<'requested' | 'slot_unavailable'> {
-  const start = new Date(booking.start);
-  const free = await services.slots({ from: start, to: new Date(start.getTime() + DAY_MS) });
-  if (!free.includes(start.toISOString())) return 'slot_unavailable';
-
-  // Cal.com only knows the fields of the event type, so the link and the note join the reason.
-  const reason = [booking.reason, booking.link && `Link: ${booking.link}`, booking.note].filter(
-    Boolean,
-  );
-  const outcome = await services.book({
-    start: start.toISOString(),
-    name: booking.name,
-    email: booking.email,
-    timeZone: booking.timeZone,
-    language: booking.language,
-    company: booking.company,
-    reason: reason.join('\n\n'),
-  });
-  return outcome.kind === 'requested' ? 'requested' : 'slot_unavailable';
-}
-
-function slotUnavailable(): Response {
-  return errorResponse(409, 'slot_unavailable', 'This time is no longer free.');
 }

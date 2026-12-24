@@ -4,30 +4,22 @@ import { profile } from '@/data/profile';
 import type { Locale } from '@/i18n/locales';
 import { pathFor } from '@/i18n/routes';
 import { BOOKING_WINDOW_DAYS, bookingSchema } from '@/server/booking';
-import { requestIntroCall } from '@/server/booking-handler';
-import type { BookingOutcome, BookingRequest } from '@/server/calcom';
 import { HOST_TIME_ZONE } from '@/server/calcom';
+import { requestIntroCall, type IntroCallServices } from '@/server/intro-call';
 import { messageSchema, TOPICS } from '@/server/message';
-import { notificationEmail, type Email } from '@/server/message-mail';
+import { deliverMessage, type MessageDelivery } from '@/server/message-delivery';
 import { ALL_CLIENTS, type RateLimitedAction, type RateLimitResult } from '@/server/rate-limit';
-import type { CountUsage } from '@/server/usage';
 import { SITE_URL } from '@/seo/structured-data';
 import { langInput } from './schemas';
 import { toolTitle } from './tool-info';
 
 /** The outside world the write tools touch, injected so tests run without network. */
-export interface WriteServices {
+export interface WriteServices extends MessageDelivery, IntroCallServices {
   /** The caller's address, for the daily limits. */
   ip: string;
   rateLimit(action: RateLimitedAction, key: string): Promise<RateLimitResult>;
-  send(email: Email): Promise<void>;
   /** Free Slots in the booking window; may be cached briefly. */
   listSlots(): Promise<string[]>;
-  /** Free Slots in a range, fresh from Cal.com, to check a chosen Slot before booking it. */
-  slots(range: { from: Date; to: Date }): Promise<string[]>;
-  book(booking: BookingRequest): Promise<BookingOutcome>;
-  /** Counts outcomes and tool calls for the weekly summary; never throws. */
-  count: CountUsage;
 }
 
 /** Calls Cal.com, but changes nothing. */
@@ -47,9 +39,6 @@ const SENDS: ToolAnnotations = {
 };
 
 const SLOT_TAKEN = 'This time is not free. Call get_available_slots and pick another.';
-
-/** Shown to Farrukh below the reason, so he knows who filled in the details. */
-const ASSISTANT_NOTE = 'Angefragt über einen KI-Assistenten (MCP).';
 
 const timeZoneInput = bookingSchema.shape.timeZone.describe(
   'IANA time zone of the user, e.g. "Europe/Berlin" or "America/New_York".',
@@ -181,19 +170,20 @@ export function registerWriteTools(server: McpServer, services: WriteServices): 
       annotations: SENDS,
     },
     async ({ lang, ...message }) => {
+      const failed = failure(`The message could not be sent. ${fallback(lang)}`);
       try {
         if (!(await withinLimits(services, 'mcpMessage', 'mcpMessageTotal'))) {
           return failure(
             `No more messages can be sent through assistants today. ${fallback(lang)}`,
           );
         }
-        await services.send(notificationEmail({ ...message, locale: lang }, [], 'assistant'));
       } catch (error) {
-        console.error('Delivering a Message from an assistant failed.', error);
+        console.error('Checking the limits for a Message from an assistant failed.', error);
         await services.count('message:failed');
-        return failure(`The message could not be sent. ${fallback(lang)}`);
+        return failed;
       }
-      await services.count('message:assistant');
+      const outcome = await deliverMessage({ ...message, locale: lang }, 'assistant', services);
+      if (outcome === 'failed') return failed;
       return result(
         { status: 'sent' as const },
         `Sent. Farrukh replies to ${message.email}, usually within two working days.`,
@@ -212,6 +202,7 @@ export function registerWriteTools(server: McpServer, services: WriteServices): 
       annotations: SENDS,
     },
     async ({ lang, ...booking }) => {
+      const failed = failure(`The call could not be requested. ${fallback(lang)}`);
       try {
         // A time that is not even offered is refused before it uses up a daily limit.
         const offered = await services.listSlots();
@@ -223,17 +214,14 @@ export function registerWriteTools(server: McpServer, services: WriteServices): 
             `No more calls can be requested through assistants today. ${fallback(lang)}`,
           );
         }
-        const outcome = await requestIntroCall(
-          { ...booking, language: lang, note: ASSISTANT_NOTE },
-          services,
-        );
-        if (outcome === 'slot_unavailable') return failure(SLOT_TAKEN);
       } catch (error) {
-        console.error('Booking an Intro Call for an assistant failed.', error);
+        console.error('Checking an Intro Call request from an assistant failed.', error);
         await services.count('booking:failed');
-        return failure(`The call could not be requested. ${fallback(lang)}`);
+        return failed;
       }
-      await services.count('booking:assistant');
+      const outcome = await requestIntroCall({ ...booking, language: lang }, 'assistant', services);
+      if (outcome === 'slot_unavailable') return failure(SLOT_TAKEN);
+      if (outcome === 'failed') return failed;
       const label = slotLabel(booking.start, lang, booking.timeZone);
       return result(
         { status: 'requested' as const, start: booking.start, label },

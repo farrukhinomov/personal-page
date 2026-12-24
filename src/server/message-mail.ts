@@ -1,5 +1,6 @@
 import { profile } from '@/data/profile';
 import { formatSize, type Attachment } from './attachments';
+import type { Channel } from './channel';
 import { confirmationFor, confirmationText } from './confirmation';
 import { confirmationHtml } from './confirmation-html';
 import { TOPIC_LABELS, type Message } from './message';
@@ -24,10 +25,7 @@ export type MessageContent = Pick<
   'name' | 'email' | 'company' | 'topic' | 'message' | 'locale'
 >;
 
-/** Where a Message came from: the Contact page form, or an AI assistant through /api/mcp. */
-export type MessageChannel = 'form' | 'assistant';
-
-const CHANNEL_LABELS: Record<MessageChannel, string> = {
+const CHANNEL_LABELS: Record<Channel, string> = {
   form: 'Kontaktformular',
   assistant: 'KI-Assistent (MCP); Name und E-Mail-Adresse sind nicht bestätigt',
 };
@@ -36,7 +34,7 @@ const CHANNEL_LABELS: Record<MessageChannel, string> = {
 export function notificationEmail(
   message: MessageContent,
   attachments: readonly Attachment[] = [],
-  channel: MessageChannel = 'form',
+  channel: Channel = 'form',
 ): Email {
   const topic = TOPIC_LABELS[message.topic].de;
   const listed = attachments.map((file) => `${file.filename} (${formatSize(file.content.length)})`);
