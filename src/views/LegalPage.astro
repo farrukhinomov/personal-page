@@ -3,9 +3,9 @@ import { getEntry, render } from 'astro:content';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import { formatDate } from '@/data/dates';
 import type { Locale } from '@/i18n/locales';
-import { alternatesFor, type RouteKey } from '@/i18n/routes';
+import { pageMeta } from '@/i18n/pages';
+import type { RouteKey } from '@/i18n/routes';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { ogImagePath } from '@/seo/og';
 import '@/styles/prose.css';
 
 interface Props {
@@ -26,14 +26,8 @@ const copy = {
 }[locale];
 ---
 
-<BaseLayout
-  locale={locale}
-  alternates={alternatesFor(page)}
-  title={entry.data.title}
-  description={entry.data.description}
-  ogImage={ogImagePath(locale, page)}
->
-  <PageHeader title={entry.data.title} />
+<BaseLayout locale={locale} route={page}>
+  <PageHeader title={pageMeta(page, locale).title} />
   <div class="container">
     <div class="prose legal">
       <Content />

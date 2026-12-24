@@ -8,8 +8,6 @@ import PageHeader from '@/components/ui/PageHeader.astro';
 import { profile } from '@/data/profile';
 import type { Locale } from '@/i18n/locales';
 import { pageMeta } from '@/i18n/pages';
-import { alternatesFor } from '@/i18n/routes';
-import { ogImagePath } from '@/seo/og';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
 interface Props {
@@ -100,14 +98,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
 ];
 ---
 
-<BaseLayout
-  locale={locale}
-  route="contact"
-  alternates={alternatesFor('contact')}
-  title={meta.title}
-  description={meta.description}
-  ogImage={ogImagePath(locale, 'contact')}
->
+<BaseLayout locale={locale} route="contact">
   <PageHeader title={meta.title} lead={meta.description} />
   <div class="container layout">
     <div class="main">

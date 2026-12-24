@@ -4,8 +4,6 @@ import PageHeader from '@/components/ui/PageHeader.astro';
 import { projects } from '@/data/projects';
 import type { Locale } from '@/i18n/locales';
 import { pageMeta } from '@/i18n/pages';
-import { alternatesFor } from '@/i18n/routes';
-import { ogImagePath } from '@/seo/og';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
 interface Props {
@@ -17,14 +15,7 @@ const { locale } = Astro.props;
 const meta = pageMeta('projects', locale);
 ---
 
-<BaseLayout
-  locale={locale}
-  route="projects"
-  alternates={alternatesFor('projects')}
-  title={meta.title}
-  description={meta.description}
-  ogImage={ogImagePath(locale, 'projects')}
->
+<BaseLayout locale={locale} route="projects">
   <PageHeader title={meta.title} lead={meta.description} />
   <div class="container">
     <ProjectList locale={locale} projects={projects} headingLevel="h2" />

@@ -3,7 +3,7 @@ import { render } from 'astro:content';
 import PostMeta from '@/components/blog/PostMeta.astro';
 import Icon from '@/components/ui/Icon.astro';
 import type { Post } from '@/blog/posts';
-import { alternatesForChild, childPathFor, pathFor } from '@/i18n/routes';
+import { childPathFor, pathFor } from '@/i18n/routes';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ogImagePath } from '@/seo/og';
 import { blogPostingSchema } from '@/seo/structured-data';
@@ -17,7 +17,6 @@ const { post } = Astro.props;
 const { locale, slug, entry, readingMinutes } = post;
 const { title, description, published, updated, tags } = entry.data;
 const { Content } = await render(entry);
-const imagePath = ogImagePath(locale, 'blog', slug);
 
 const copy = {
   de: { back: 'Alle Artikel', tags: 'Themen' },
@@ -28,10 +27,7 @@ const copy = {
 <BaseLayout
   locale={locale}
   route="blog"
-  alternates={alternatesForChild('blog', slug)}
-  title={title}
-  description={description}
-  ogImage={imagePath}
+  child={{ slug, title, description }}
   article={{ published, updated, tags }}
   structuredData={[
     blogPostingSchema({
@@ -42,7 +38,7 @@ const copy = {
       published,
       updated,
       tags,
-      imagePath,
+      imagePath: ogImagePath(locale, 'blog', slug),
     }),
   ]}
 >
