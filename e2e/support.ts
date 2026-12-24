@@ -30,3 +30,24 @@ export async function useTheme(page: Page, theme: Theme): Promise<void> {
 
 /** The locale a path belongs to: English pages live under /en. */
 export const localeOf = (path: string) => (path === '/en' || path.startsWith('/en/') ? 'en' : 'de');
+
+/** The WCAG 2.2 AA rules every accessibility check runs. */
+export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+/** Stands in for Cloudflare's script: renders nothing and hands out a token at once. */
+const TURNSTILE_STUB = `
+  window.turnstile = {
+    render: (_container, options) => { setTimeout(() => options.callback('stub-token')); return 'w1'; },
+    reset: () => { window.turnstileResets = (window.turnstileResets || 0) + 1; },
+  };
+  window.onTurnstileLoad();
+`;
+
+export const TURNSTILE_URL = 'https://challenges.cloudflare.com/**';
+
+/** Answers Cloudflare's bot check locally, so no test reaches it. */
+export async function stubTurnstile(page: Page): Promise<void> {
+  await page.route(TURNSTILE_URL, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB }),
+  );
+}

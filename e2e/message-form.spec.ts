@@ -1,25 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { stubTurnstile, TURNSTILE_URL, WCAG_TAGS } from './support';
 
 /**
  * The Message form on the Contact page. Cloudflare Turnstile and /api/message are stubbed,
  * so the tests never leave the machine; the server side has its own unit tests.
  */
-
-/** Stands in for Cloudflare's script: renders nothing and hands out a token at once. */
-const TURNSTILE_STUB = `
-  window.turnstile = {
-    render: (_container, options) => { setTimeout(() => options.callback('stub-token')); return 'w1'; },
-    reset: () => { window.turnstileResets = (window.turnstileResets || 0) + 1; },
-  };
-  window.onTurnstileLoad();
-`;
-
-async function stubTurnstile(page: Page) {
-  await page.route('https://challenges.cloudflare.com/**', (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB }),
-  );
-}
 
 async function fillValid(page: Page) {
   await page.locator('.message').getByLabel('Name', { exact: true }).fill('Ada Lovelace');
@@ -121,6 +107,10 @@ test('explains files that cannot be sent and keeps the Message back', async ({ p
     buffer: Buffer.from('MZ'),
   });
   await expect(message.getByText(/This file is not possible: setup.exe/)).toBeVisible();
+  await message.getByRole('button', { name: 'Send message' }).click();
+  await expect(picker).toBeFocused();
+  await message.getByRole('button', { name: 'Remove setup.exe' }).click();
+  await expect(message.getByText(/This file is not possible/)).toBeHidden();
   await expect(message.getByRole('list', { name: 'Attachments (optional)' })).toBeHidden();
 
   const many = ['a', 'b', 'c', 'd'].map((name) => ({ ...PDF, name: `${name}.pdf` }));
@@ -133,6 +123,9 @@ test('explains files that cannot be sent and keeps the Message back', async ({ p
   await message.getByRole('button', { name: 'Remove d.pdf' }).click();
   await expect(message.getByText('Please attach at most 3 files.')).toBeHidden();
   expect(requests).toBe(0);
+
+  await message.getByRole('button', { name: 'Send message' }).click();
+  await expect(message.getByRole('heading', { name: 'Message sent' })).toBeVisible();
 });
 
 test('shows every problem on submit and sends nothing', async ({ page }) => {
@@ -243,6 +236,22 @@ test('falls back to a general error when the server fails', async ({ page }) => 
   );
 });
 
+test('sends after all once a blocked bot check can load again', async ({ page }) => {
+  await page.unroute(TURNSTILE_URL);
+  await page.route(TURNSTILE_URL, (route) => route.abort());
+  await page.route('/api/message', (route) => route.fulfill({ json: { ok: true } }));
+  const message = page.locator('.message');
+
+  await fillValid(page);
+  await message.getByRole('button', { name: 'Send message' }).click();
+  await expect(message.getByRole('status')).toHaveText(/The message could not be sent/);
+
+  await page.unroute(TURNSTILE_URL);
+  await stubTurnstile(page);
+  await message.getByRole('button', { name: 'Send message' }).click();
+  await expect(message.getByRole('heading', { name: 'Message sent' })).toBeVisible();
+});
+
 test('loads Turnstile only once the Visitor starts on the form', async ({ page }) => {
   const turnstile = page.locator('script[src^="https://challenges.cloudflare.com"]');
   await expect(turnstile).toHaveCount(0);
@@ -254,11 +263,7 @@ test('loads Turnstile only once the Visitor starts on the form', async ({ page }
 
 test('the filled form and the confirmation have no WCAG 2.2 AA violations', async ({ page }) => {
   await page.route('/api/message', (route) => route.fulfill({ json: { ok: true } }));
-  const axe = () =>
-    new AxeBuilder({ page })
-      .include('.message')
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
+  const axe = () => new AxeBuilder({ page }).include('.message').withTags(WCAG_TAGS).analyze();
 
   await page.locator('.message').getByRole('button', { name: 'Send message' }).click();
   expect((await axe()).violations).toEqual([]);

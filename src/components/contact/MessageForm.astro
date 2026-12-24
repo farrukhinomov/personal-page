@@ -432,6 +432,10 @@ const errorId = (field: string) => `message-${field}-error`;
     color: var(--color-fg-muted);
   }
 
+  .file[data-refused] {
+    border-color: var(--color-danger);
+  }
+
   .file-name {
     overflow: hidden;
     color: var(--color-fg);

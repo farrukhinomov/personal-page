@@ -1,15 +1,16 @@
 /**
  * Shared behaviour of the Contact page forms (Message and Intro Call booking): inline
- * validation in the page's language, the Turnstile check and sending JSON to an API route, as
- * multipart when files are attached.
+ * validation in the page's language, and showing how sending goes. The sending itself is in
+ * submission.ts.
  *
  * The markup is the only list of fields: a field is a named control with an error line whose id is
  * the control's id plus `-error`. Copy comes from the form's data attributes, so no text lives in
  * the script.
  */
-import { explainRefusal, readRefusal } from './form-refusal';
+import { explainRefusal } from './form-refusal';
 import type { AnyFormStatus, FieldErrors, Refusal } from './form-refusal';
-import { turnstileWidget } from './turnstile-client';
+import { sendSubmission, type FieldValues } from './submission';
+import { turnstileCheck } from './turnstile-client';
 
 type FieldControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -22,8 +23,8 @@ export interface ContactFormOptions {
   endpoint: string;
   /** Sent along with the fields, for what the Visitor does not enter themselves. */
   extra?: Record<string, string>;
-  /** Runs before the confirmation panel is shown, e.g. to fill in details. */
-  onSuccess?(): void;
+  /** Runs before the confirmation panel is shown, with what was sent, e.g. to fill in details. */
+  onSuccess?(sent: FieldValues): void;
   /** Runs after a refused submit, before the first refused field receives focus. */
   onRefused?(refusal: Refusal): void;
   /** Files chosen in the form, checked in the browser before anything is sent. */
@@ -47,7 +48,7 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
   const statusText = form.querySelector<HTMLElement>('[data-status-text]');
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const sent = form.parentElement?.querySelector<HTMLElement>('[data-sent]');
-  const turnstile = turnstileWidget(form.querySelector('[data-turnstile]'), {
+  const botCheck = turnstileCheck(form.querySelector('[data-turnstile]'), {
     siteKey: form.dataset.siteKey ?? '',
     locale: form.dataset.locale ?? 'de',
   });
@@ -75,6 +76,15 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
     statusText.dataset.tone = tone;
   };
 
+  /** While sending, controls that would leave this step (`data-hold`) wait too. */
+  const setBusy = (busy: boolean) => {
+    if (busy) submit?.setAttribute('aria-busy', 'true');
+    else submit?.removeAttribute('aria-busy');
+    form
+      .querySelectorAll<HTMLButtonElement>('button[data-hold]')
+      .forEach((button) => (button.disabled = busy));
+  };
+
   for (const [name, { control }] of fields) {
     if (control.type === 'hidden') continue;
     control.addEventListener('blur', () => validate(name));
@@ -84,7 +94,7 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
     });
   }
 
-  form.addEventListener('focusin', () => turnstile.load(), { once: true });
+  form.addEventListener('focusin', () => botCheck.load(), { once: true });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -100,46 +110,40 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
       return;
     }
 
-    submit?.setAttribute('aria-busy', 'true');
-    try {
-      setStatus(status.verifying ?? '');
-      const token = await turnstile.token();
-      setStatus(status.sending ?? '');
-      const values = new Map([...fields].map(([name, field]) => [name, valueOf(field.control)]));
-      const body = {
-        ...options.extra,
-        ...Object.fromEntries(values),
-        website: String(new FormData(form).get('website') ?? ''),
-        locale: form.dataset.locale,
-        turnstileToken: token,
-      };
-      const response = await fetch(options.endpoint, {
-        method: 'POST',
-        ...request(body, options.attachments?.files() ?? []),
-      });
-      if (response.ok) {
-        options.onSuccess?.();
-        showSent(form, sent);
-        return;
-      }
-      const refusal = await readRefusal(response);
-      const explained = explainRefusal(refusal, { names: [...fields.keys()], errors, status });
-      for (const [name, text] of explained.fields) {
-        // The value that was sent, as the Visitor may have changed the field in the meantime.
-        refused.set(name, { value: values.get(name) ?? '', text });
-        validate(name);
-      }
-      setStatus(explained.status, 'error');
-      turnstile.reset();
-      options.onRefused?.(refusal);
-      const [first] = explained.fields.keys();
-      if (first) focusField(form, fields.get(first));
-    } catch {
-      setStatus(status.failed ?? '', 'error');
-      turnstile.reset();
-    } finally {
-      submit?.removeAttribute('aria-busy');
+    const values: FieldValues = new Map(
+      [...fields].map(([name, { control }]) => [name, valueOf(control)]),
+    );
+    setBusy(true);
+    const refusal = await sendSubmission(
+      {
+        endpoint: options.endpoint,
+        values,
+        extra: {
+          ...options.extra,
+          website: String(new FormData(form).get('website') ?? ''),
+          locale: form.dataset.locale,
+        },
+        files: [...(options.attachments?.files() ?? [])],
+      },
+      { botCheck, onProgress: (step) => setStatus(status[step] ?? '') },
+    );
+    setBusy(false);
+    if (!refusal) {
+      options.onSuccess?.(values);
+      showSent(form, sent);
+      return;
     }
+
+    const explained = explainRefusal(refusal, { names: [...fields.keys()], errors, status });
+    for (const [name, text] of explained.fields) {
+      // The value that was sent, as the Visitor may have changed the field in the meantime.
+      refused.set(name, { value: values.get(name) ?? '', text });
+      validate(name);
+    }
+    setStatus(explained.status, 'error');
+    options.onRefused?.(refusal);
+    const [first] = explained.fields.keys();
+    if (first) focusField(form, fields.get(first));
   });
 
   return { validate };
@@ -189,17 +193,6 @@ function errorFor(field: FieldControl, messages: FieldErrors): string {
     return messages.invalid ?? '';
   }
   return '';
-}
-
-/** JSON on its own, or with files as multipart: the same JSON in `json`, the files beside it. */
-function request(body: Record<string, unknown>, files: readonly File[]): RequestInit {
-  if (files.length === 0) {
-    return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  }
-  const multipart = new FormData();
-  multipart.append('json', JSON.stringify(body));
-  for (const file of files) multipart.append('attachments', file, file.name);
-  return { body: multipart };
 }
 
 /** Hidden fields (like a chosen Slot) name the element to focus instead, via `data-focus`. */

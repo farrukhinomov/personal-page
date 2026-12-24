@@ -72,10 +72,10 @@ function setUp(form: HTMLFormElement): void {
   const contactForm = setUpContactForm(form, {
     endpoint: '/api/booking',
     extra: { timeZone },
-    onSuccess: () => {
+    onSuccess: (sent) => {
       const sentText = form.parentElement?.querySelector('[data-sent-text]');
-      if (sentText)
-        sentText.textContent = copy.sentText.replace('{slot}', full.format(new Date(start.value)));
+      const slot = full.format(new Date(String(sent.get('start'))));
+      if (sentText) sentText.textContent = copy.sentText.replace('{slot}', slot);
     },
     onRefused: ({ code, fields }) => {
       const taken = code === 'slot_unavailable';

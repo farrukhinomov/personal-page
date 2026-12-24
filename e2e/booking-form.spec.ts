@@ -1,18 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { stubTurnstile, WCAG_TAGS } from './support';
 
 /**
  * The Intro Call booking on the Contact page. Cloudflare Turnstile, /api/slots and /api/booking
  * are stubbed, so the tests never reach Cal.com; the server side has its own unit tests.
  */
-
-const TURNSTILE_STUB = `
-  window.turnstile = {
-    render: (_container, options) => { setTimeout(() => options.callback('stub-token')); return 'w1'; },
-    reset: () => {},
-  };
-  window.onTurnstileLoad();
-`;
 
 /** Thursday and Friday, 17:00 and 17:30 Berlin time (UTC+1). */
 const SLOTS = [
@@ -57,9 +50,7 @@ test.use({ reducedMotion: 'reduce', timezoneId: 'Europe/Berlin' });
 test.beforeEach(async ({ page }) => {
   // Week pages start at the current week: Wednesday, 28 October 2026.
   await page.clock.setFixedTime(new Date('2026-10-28T10:00:00+01:00'));
-  await page.route('https://challenges.cloudflare.com/**', (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB }),
-  );
+  await stubTurnstile(page);
 });
 
 test('shows free Slots in the Visitor’s time zone and books one', async ({ page }) => {
@@ -172,6 +163,31 @@ test('pages through the weeks of the booking window', async ({ page }) => {
   await expect(next).toBeDisabled();
 });
 
+test('keeps the chosen time while the request is on its way', async ({ page }) => {
+  await stubSlots(page);
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('/api/booking', async (route) => {
+    await held;
+    await route.fulfill({ json: { ok: true } });
+  });
+  const booking = await openBooking(page);
+
+  await chooseTime(page, '5:00 PM');
+  await fillDetails(page);
+  const change = booking.getByRole('button', { name: 'Change' });
+  await expect(change).toBeEnabled();
+  await booking.getByRole('button', { name: 'Request intro call' }).click();
+  await expect(change).toBeDisabled();
+
+  // Even a time that changes by other means does not get into the confirmation.
+  await booking.locator('input[name="start"]').evaluate((input: HTMLInputElement) => {
+    input.value = '';
+  });
+  answer();
+  await expect(booking.getByText(/Thursday, October 29 at 5:00 PM is reserved/)).toBeVisible();
+});
+
 test('reloads the Slots when the chosen one was just taken', async ({ page }) => {
   let loads = 0;
   await page.route('/api/slots', (route) => {
@@ -240,7 +256,7 @@ test('the booking form has no WCAG 2.2 AA violations', async ({ page }) => {
 
   const { violations } = await new AxeBuilder({ page })
     .include('.booking')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .withTags(WCAG_TAGS)
     .analyze();
 
   expect(violations).toEqual([]);
