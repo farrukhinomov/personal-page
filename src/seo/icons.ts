@@ -6,7 +6,7 @@ import { Resvg } from '@resvg/resvg-js';
  * /favicon.ico, and apple-touch-icon.png for iOS home-screen bookmarks.
  */
 
-const COLOR = { bg: '#0e161d', mark: '#5cd6e5' } as const;
+export const ICON_COLOR = { bg: '#0e161d', mark: '#5cd6e5' } as const;
 
 /** iOS rounds the corners itself, so its icon is a full square; the favicon rounds its own. */
 export type IconShape = 'rounded' | 'square';
@@ -18,8 +18,8 @@ export function iconSvg(shape: IconShape = 'rounded'): string {
   const radius = shape === 'rounded' ? ' rx="7"' : '';
   return [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">',
-    `  <rect width="32" height="32"${radius} fill="${COLOR.bg}"/>`,
-    `  <path d="M9 23V9h8M9 16h6M21 9v14" fill="none" stroke="${COLOR.mark}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    `  <rect width="32" height="32"${radius} fill="${ICON_COLOR.bg}"/>`,
+    `  <path d="M9 23V9h8M9 16h6M21 9v14" fill="none" stroke="${ICON_COLOR.mark}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
     '</svg>',
     '',
   ].join('\n');

@@ -9,7 +9,8 @@ export default getViteConfig({
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.test.ts',
-        // Route files only wire modules to URLs; the build renders every one of them.
+        // Route files only wire modules to URLs: the build renders the static ones, and
+        // src/server/routes.test.ts calls the functions.
         'src/pages/**',
         'src/content.config.ts',
         // Browser-only DOM glue is covered by the Playwright end-to-end tests, not unit tests.

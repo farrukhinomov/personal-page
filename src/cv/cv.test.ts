@@ -3,8 +3,10 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { legal } from '@/data/legal';
 import { LOCALES, type Locale } from '@/i18n/locales';
+import { cvFingerprint } from './fingerprint';
 import { buildCvModel, type CvOptions } from './model';
 import { cvPath } from './paths';
+import published from './published.json';
 import { renderCvDocx } from './render-docx';
 
 const OCT_2026 = new Date('2026-10-26T12:00:00Z');
@@ -90,6 +92,13 @@ describe('CV PDF on the site', () => {
       expect(links).toContain('https://grc.inomov.online/');
       expect(links.some((link) => link?.startsWith('tel:'))).toBe(false);
     }
+  });
+
+  it('says what the data says', () => {
+    expect(
+      published.fingerprint,
+      'The CV data changed after the PDFs were exported. Run "pnpm cv" (Windows with Word), review the PDFs and commit them with published.json.',
+    ).toBe(cvFingerprint());
   });
 
   it('is served at a stable path per language', () => {
