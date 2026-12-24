@@ -1,6 +1,6 @@
 import { MCP_TOOLS } from '@/mcp/discovery';
 import type { ToolName } from '@/mcp/tool-info';
-import { DAILY_LIMITS, type RateLimitedAction } from './rate-limit';
+import { RATE_LIMITED_ACTIONS, type RateLimitedAction } from './rate-limit';
 
 /**
  * Daily usage counters for the weekly summary (issue #75). They hold numbers only: no IP, no
@@ -29,9 +29,7 @@ export type UsageMetric =
 /** Every metric there is, in the order the summary lists them. */
 export const USAGE_METRICS: readonly UsageMetric[] = [
   ...OUTCOMES,
-  ...(Object.keys(DAILY_LIMITS) as RateLimitedAction[]).map(
-    (action) => `limited:${action}` as const,
-  ),
+  ...RATE_LIMITED_ACTIONS.map((action) => `limited:${action}` as const),
   ...MCP_TOOLS.map((tool) => `mcp:${tool}` as const),
 ];
 

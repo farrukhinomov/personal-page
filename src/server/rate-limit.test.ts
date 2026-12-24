@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   checkRateLimit,
   clientKey,
-  DAILY_LIMITS,
-  FAIL_CLOSED,
   hashClient,
+  RATE_LIMITS,
   rateLimitedResponse,
   type Limiter,
 } from './rate-limit';
@@ -20,15 +19,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('DAILY_LIMITS', () => {
-  it('matches the agreed limits', () => {
-    expect(DAILY_LIMITS).toEqual({
-      booking: 3,
-      message: 10,
-      mcpMessage: 3,
-      confirmation: 3,
-      mcpMessageTotal: 20,
-      mcpBookingTotal: 10,
+describe('RATE_LIMITS', () => {
+  it('matches the agreed limits, refusing without Redis only where nothing else guards', () => {
+    expect(RATE_LIMITS).toEqual({
+      booking: { perDay: 3, withoutRedis: 'allow' },
+      message: { perDay: 10, withoutRedis: 'allow' },
+      mcpMessage: { perDay: 3, withoutRedis: 'refuse' },
+      confirmation: { perDay: 3, withoutRedis: 'allow' },
+      mcpMessageTotal: { perDay: 20, withoutRedis: 'refuse' },
+      mcpBookingTotal: { perDay: 10, withoutRedis: 'refuse' },
     });
   });
 });
@@ -83,7 +82,10 @@ describe('checkRateLimit', () => {
   it('counts the attempt under the hashed client key', async () => {
     const limiter = limiterReturning({ success: true, remaining: 2, reset: NOW + 1000 });
 
-    const result = await checkRateLimit(limiter, '203.0.113.7', SECRET, { now: NOW });
+    const result = await checkRateLimit(limiter, '203.0.113.7', SECRET, {
+      withoutRedis: 'allow',
+      now: NOW,
+    });
 
     expect(result).toEqual({ allowed: true, remaining: 2 });
     expect(limiter.limit).toHaveBeenCalledWith(await hashClient('203.0.113.7', SECRET));
@@ -92,7 +94,9 @@ describe('checkRateLimit', () => {
   it('rejects with the seconds until the window frees up, rounded up', async () => {
     const limiter = limiterReturning({ success: false, remaining: 0, reset: NOW + 90_500 });
 
-    expect(await checkRateLimit(limiter, '203.0.113.7', SECRET, { now: NOW })).toEqual({
+    expect(
+      await checkRateLimit(limiter, '203.0.113.7', SECRET, { withoutRedis: 'allow', now: NOW }),
+    ).toEqual({
       allowed: false,
       retryAfterSeconds: 91,
     });
@@ -101,34 +105,35 @@ describe('checkRateLimit', () => {
   it('never asks to retry in less than a second', async () => {
     const limiter = limiterReturning({ success: false, remaining: 0, reset: NOW - 5 });
 
-    expect(await checkRateLimit(limiter, '203.0.113.7', SECRET, { now: NOW })).toEqual({
+    expect(
+      await checkRateLimit(limiter, '203.0.113.7', SECRET, { withoutRedis: 'allow', now: NOW }),
+    ).toEqual({
       allowed: false,
       retryAfterSeconds: 1,
     });
   });
 
-  it('lets the request through and logs when Redis fails', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const limiter = { limit: vi.fn<Limiter['limit']>().mockRejectedValue(new Error('down')) };
+  describe.each([
+    ['fails', () => vi.fn<Limiter['limit']>().mockRejectedValue(new Error('down'))],
+    [
+      'does not answer in time',
+      () =>
+        vi
+          .fn<Limiter['limit']>()
+          .mockResolvedValue({ success: true, remaining: 0, reset: 0, reason: 'timeout' }),
+    ],
+  ])('when Redis %s', (_case, limit) => {
+    it.each([
+      ['allow', { allowed: true, remaining: 0 }],
+      ['refuse', { allowed: false, retryAfterSeconds: 60 }],
+    ] as const)('follows the policy "%s" and logs', async (withoutRedis, result) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(await checkRateLimit(limiter, '203.0.113.7', SECRET, { now: NOW })).toEqual({
-      allowed: true,
-      remaining: 0,
+      expect(
+        await checkRateLimit({ limit: limit() }, '203.0.113.7', SECRET, { withoutRedis }),
+      ).toEqual(result);
+      expect(error).toHaveBeenCalledOnce();
     });
-    expect(error).toHaveBeenCalledOnce();
-  });
-
-  it('refuses when Redis fails for a limit that must fail closed', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const limiter = { limit: vi.fn<Limiter['limit']>().mockRejectedValue(new Error('down')) };
-
-    expect(
-      await checkRateLimit(limiter, '203.0.113.7', SECRET, { now: NOW, failClosed: true }),
-    ).toEqual({ allowed: false, retryAfterSeconds: 60 });
-  });
-
-  it('fails closed only for the limits behind which nothing else guards', () => {
-    expect([...FAIL_CLOSED].sort()).toEqual(['mcpBookingTotal', 'mcpMessage', 'mcpMessageTotal']);
   });
 });
 

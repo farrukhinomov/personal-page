@@ -5,39 +5,44 @@ import { errorResponse } from './responses';
  * The counters live in Upstash Redis; see `upstash.ts` for the connection.
  */
 
-/** How many times one IP may do each action per day. */
-export const DAILY_LIMITS = {
-  booking: 3,
-  message: 10,
-  mcpMessage: 3,
+/** One daily limit, and what it does while Redis gives no answer. */
+export interface LimitPolicy {
+  perDay: number;
+  /**
+   * `allow` where something else still guards the way (Turnstile, Cal.com approval), so an outage
+   * does not lock every Visitor out; `refuse` where the limit is the only guard.
+   */
+  withoutRedis: 'allow' | 'refuse';
+}
+
+/** How often each action may happen per day; per IP, unless the entry says otherwise. */
+export const RATE_LIMITS = {
+  booking: { perDay: 3, withoutRedis: 'allow' },
+  message: { perDay: 10, withoutRedis: 'allow' },
+  mcpMessage: { perDay: 3, withoutRedis: 'refuse' },
   /** Per recipient address, not per IP: at most three confirmations a day, however many senders. */
-  confirmation: 3,
+  confirmation: { perDay: 3, withoutRedis: 'allow' },
   /**
    * For all AI assistants together, keyed by `ALL_CLIENTS`: assistants of one provider share
    * IPs, and without Turnstile these caps bound what reaches Farrukh and Cal.com's emails.
    */
-  mcpMessageTotal: 20,
-  mcpBookingTotal: 10,
-} as const;
+  mcpMessageTotal: { perDay: 20, withoutRedis: 'refuse' },
+  mcpBookingTotal: { perDay: 10, withoutRedis: 'refuse' },
+} as const satisfies Record<string, LimitPolicy>;
 
 /** The key of limits that count every client together. */
 export const ALL_CLIENTS = 'all';
 
-/**
- * Limits that refuse while Redis is unreachable. The forms' limits let requests through, since
- * Turnstile still guards them; the MCP tools have nothing behind their limits.
- */
-export const FAIL_CLOSED: ReadonlySet<RateLimitedAction> = new Set([
-  'mcpMessage',
-  'mcpMessageTotal',
-  'mcpBookingTotal',
-]);
+export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
-export type RateLimitedAction = keyof typeof DAILY_LIMITS;
+export const RATE_LIMITED_ACTIONS = Object.keys(RATE_LIMITS) as RateLimitedAction[];
 
 /** The part of an Upstash `Ratelimit` this module uses, so tests can pass a fake. */
 export interface Limiter {
-  limit(identifier: string): Promise<{ success: boolean; remaining: number; reset: number }>;
+  /** Upstash answers `success: true` with the reason `timeout` when Redis stays silent. */
+  limit(
+    identifier: string,
+  ): Promise<{ success: boolean; remaining: number; reset: number; reason?: string | undefined }>;
 }
 
 export type RateLimitResult =
@@ -87,22 +92,22 @@ export async function hashClient(ip: string, secret: string): Promise<string> {
 }
 
 /**
- * Counts one attempt for this client. When Redis fails or times out, the error is logged and the
- * request let through, since an outage must not lock every Visitor out and Turnstile and Cal.com
- * approval remain; with `failClosed` it is refused instead (see FAIL_CLOSED).
+ * Counts one attempt for this client. When Redis fails or does not answer in time, the error is
+ * logged and the action's policy decides.
  */
 export async function checkRateLimit(
   limiter: Limiter,
   ip: string,
   secret: string,
-  { now = Date.now(), failClosed = false }: { now?: number; failClosed?: boolean } = {},
+  { withoutRedis, now = Date.now() }: Pick<LimitPolicy, 'withoutRedis'> & { now?: number },
 ): Promise<RateLimitResult> {
   try {
-    const { success, remaining, reset } = await limiter.limit(await hashClient(ip, secret));
+    const { success, remaining, reset, reason } = await limiter.limit(await hashClient(ip, secret));
+    if (reason === 'timeout') throw new Error('Redis did not answer in time.');
     if (success) return { allowed: true, remaining };
     return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((reset - now) / 1000)) };
   } catch (error) {
-    if (failClosed) {
+    if (withoutRedis === 'refuse') {
       console.error('Rate limit check failed; refusing the request.', error);
       return { allowed: false, retryAfterSeconds: 60 };
     }

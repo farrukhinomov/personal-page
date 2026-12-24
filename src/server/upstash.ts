@@ -3,15 +3,15 @@ import { Redis } from '@upstash/redis';
 import { getSecret } from 'astro:env/server';
 import {
   checkRateLimit,
-  DAILY_LIMITS,
-  FAIL_CLOSED,
   type Limiter,
+  RATE_LIMITED_ACTIONS,
+  RATE_LIMITS,
   type RateLimitedAction,
   type RateLimitResult,
 } from './rate-limit';
 import { redisUsageStore, usageCounter, type DayUsage, type UsageStore } from './usage';
 
-/** Give up on Redis after this long and let the request through (see checkRateLimit). */
+/** Give up on Redis after this long; the action's policy decides then (see checkRateLimit). */
 const REDIS_TIMEOUT_MS = 1000;
 
 interface Connection {
@@ -31,9 +31,12 @@ let connection: Connection | undefined;
  */
 export function rateLimit(action: RateLimitedAction, ip: string): Promise<RateLimitResult> {
   connection ??= connect();
-  const checked = checkRateLimit(connection.limiters[action], ip, connection.hashSecret, {
-    failClosed: FAIL_CLOSED.has(action),
-  });
+  const checked = checkRateLimit(
+    connection.limiters[action],
+    ip,
+    connection.hashSecret,
+    RATE_LIMITS[action],
+  );
   // Refusals are counted here, once for every limit, for the weekly summary.
   return checked.then(async (result) => {
     if (!result.allowed) await countUsage(`limited:${action}`);
@@ -60,16 +63,14 @@ function connect(): Connection {
   const create = (action: RateLimitedAction): Limiter =>
     new Ratelimit({
       redis,
-      limiter: Ratelimit.slidingWindow(DAILY_LIMITS[action], '1 d'),
+      limiter: Ratelimit.slidingWindow(RATE_LIMITS[action].perDay, '1 d'),
       prefix: `ratelimit:${action}`,
       timeout: REDIS_TIMEOUT_MS,
     });
-  const actions = Object.keys(DAILY_LIMITS) as RateLimitedAction[];
   return {
-    limiters: Object.fromEntries(actions.map((action) => [action, create(action)])) as Record<
-      RateLimitedAction,
-      Limiter
-    >,
+    limiters: Object.fromEntries(
+      RATE_LIMITED_ACTIONS.map((action) => [action, create(action)]),
+    ) as Record<RateLimitedAction, Limiter>,
     usage: redisUsageStore(redis),
     hashSecret: token,
   };
