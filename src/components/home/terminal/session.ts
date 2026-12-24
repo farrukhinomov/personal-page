@@ -5,10 +5,12 @@ export function resolveInput(input: string, table: CommandTable): TerminalResult
   const normalized = input.trim().toLowerCase().replace(/\s+/g, ' ');
   if (normalized === '') return { lines: [] };
 
-  const known = table.results[normalized] ?? table.results[normalized.split(' ')[0] ?? ''];
+  const name = normalized.split(' ')[0] ?? normalized;
+  // Own keys only: "constructor" is a property of every object, not a command.
+  const key = [normalized, name].find((input) => Object.hasOwn(table.results, input));
+  const known = key === undefined ? undefined : table.results[key];
   if (known) return known;
 
-  const name = normalized.split(' ')[0] ?? normalized;
   return { lines: [{ kind: 'error', text: table.notFound.replace('{cmd}', name) }] };
 }
 
