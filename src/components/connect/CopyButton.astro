@@ -13,16 +13,27 @@ interface Props {
 const { locale, text, describedBy } = Astro.props;
 
 const copy = {
-  de: { copy: 'Kopieren', copied: 'Kopiert', failed: 'Kopieren nicht möglich – bitte markieren.' },
-  en: { copy: 'Copy', copied: 'Copied', failed: 'Copying is not possible – please select it.' },
+  de: {
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    notCopied: 'Nicht kopiert',
+    failed: 'Kopieren nicht möglich – bitte markieren.',
+  },
+  en: {
+    copy: 'Copy',
+    copied: 'Copied',
+    notCopied: 'Not copied',
+    failed: 'Copying is not possible – please select it.',
+  },
 }[locale];
 ---
 
 <button
-  class="copy"
+  class="copy needs-js"
   type="button"
   data-copy={text}
   data-copied={copy.copied}
+  data-not-copied={copy.notCopied}
   data-copy-failed={copy.failed}
   aria-describedby={describedBy}
 >
@@ -78,6 +89,11 @@ const copy = {
 
   .copy[data-state='copied'] .copied-icon {
     display: inline-flex;
+  }
+
+  .copy[data-state='failed'] {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
   }
 
   .copy[data-state='copied'] {

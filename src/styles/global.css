@@ -147,6 +147,11 @@ a:hover {
   max-width: var(--measure);
 }
 
+/* Controls that do nothing without a script; BaseLayout sets data-js before the first paint. */
+:root:not([data-js]) .needs-js {
+  display: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
