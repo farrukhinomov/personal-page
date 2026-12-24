@@ -2,25 +2,30 @@
  * Shared behaviour of the Contact page forms (Message and Intro Call booking): inline
  * validation in the page's language, the Turnstile check and sending JSON to an API route, as
  * multipart when files are attached.
- * Copy comes from the form's data attributes, so no text lives in the script.
+ *
+ * The markup is the only list of fields: a field is a named control with an error line whose id is
+ * the control's id plus `-error`. Copy comes from the form's data attributes, so no text lives in
+ * the script.
  */
+import { explainRefusal, readRefusal } from './form-refusal';
+import type { AnyFormStatus, FieldErrors, Refusal } from './form-refusal';
 import { turnstileWidget } from './turnstile-client';
 
-type Messages = Record<string, Record<string, string>>;
 type FieldControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
+interface Field {
+  control: FieldControl;
+  errorLine: HTMLElement;
+}
+
 export interface ContactFormOptions {
-  /** Prefix of the field ids, e.g. "message" for `message-name-error`. */
-  prefix: string;
-  /** Fields validated in the browser, in the order they appear. */
-  fields: readonly string[];
   endpoint: string;
-  /** The JSON body without locale, honeypot and Turnstile token, which are added here. */
-  values(data: FormData): Record<string, unknown>;
+  /** Sent along with the fields, for what the Visitor does not enter themselves. */
+  extra?: Record<string, string>;
   /** Runs before the confirmation panel is shown, e.g. to fill in details. */
   onSuccess?(): void;
-  /** Runs after a refused submit with the server's error code. */
-  onError?(code: string): void;
+  /** Runs after a refused submit, before the first refused field receives focus. */
+  onRefused?(refusal: Refusal): void;
   /** Files chosen in the form, checked in the browser before anything is sent. */
   attachments?: {
     files(): readonly File[];
@@ -36,8 +41,9 @@ export interface ContactForm {
 }
 
 export function setUpContactForm(form: HTMLFormElement, options: ContactFormOptions): ContactForm {
-  const errors = JSON.parse(form.dataset.errors ?? '{}') as Messages;
-  const status = JSON.parse(form.dataset.status ?? '{}') as Record<string, string>;
+  const errors = JSON.parse(form.dataset.errors ?? '{}') as Record<string, FieldErrors>;
+  const status = JSON.parse(form.dataset.status ?? '{}') as AnyFormStatus;
+  const fields = fieldsOf(form);
   const statusText = form.querySelector<HTMLElement>('[data-status-text]');
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
   const sent = form.parentElement?.querySelector<HTMLElement>('[data-sent]');
@@ -47,15 +53,19 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
   });
   let submitted = false;
 
-  const control = (name: string) => form.elements.namedItem(name) as FieldControl | null;
+  /** What the server refused, by field: the same value would only be refused again. */
+  const refused = new Map<string, { value: string | boolean; text: string }>();
 
   const validate = (name: string): boolean => {
-    const field = control(name);
+    const field = fields.get(name);
     if (!field) return true;
-    const error = errorFor(field, errors[name] ?? {});
-    field.setAttribute('aria-invalid', String(Boolean(error)));
-    const output = document.getElementById(`${options.prefix}-${name}-error`);
-    if (output) output.textContent = error;
+    const { control, errorLine } = field;
+    const refusal = refused.get(name);
+    const error =
+      errorFor(control, errors[name] ?? {}) ||
+      (refusal?.value === valueOf(control) ? refusal.text : '');
+    control.setAttribute('aria-invalid', String(Boolean(error)));
+    errorLine.textContent = error;
     return !error;
   };
 
@@ -65,13 +75,12 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
     statusText.dataset.tone = tone;
   };
 
-  for (const name of options.fields) {
-    const field = control(name);
-    if (!field || field.type === 'hidden') continue;
-    field.addEventListener('blur', () => validate(name));
-    const live = field.type === 'checkbox' || field instanceof HTMLSelectElement;
-    field.addEventListener(live ? 'change' : 'input', () => {
-      if (submitted || field.getAttribute('aria-invalid') === 'true') validate(name);
+  for (const [name, { control }] of fields) {
+    if (control.type === 'hidden') continue;
+    control.addEventListener('blur', () => validate(name));
+    const live = control.type === 'checkbox' || control instanceof HTMLSelectElement;
+    control.addEventListener(live ? 'change' : 'input', () => {
+      if (submitted || control.getAttribute('aria-invalid') === 'true') validate(name);
     });
   }
 
@@ -82,11 +91,11 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
     if (submit?.getAttribute('aria-busy') === 'true') return;
     submitted = true;
 
-    const invalid = options.fields.filter((name) => !validate(name));
+    const invalid = [...fields.keys()].filter((name) => !validate(name));
     const filesValid = options.attachments?.validate() ?? true;
     if (invalid.length > 0 || !filesValid) {
-      setStatus(status.invalid ?? '', 'error');
-      if (invalid.length > 0) focusField(form, control(invalid[0] ?? ''));
+      setStatus(status.invalid_input ?? '', 'error');
+      if (invalid.length > 0) focusField(form, fields.get(invalid[0] ?? ''));
       else options.attachments?.focusTarget?.focus();
       return;
     }
@@ -96,10 +105,11 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
       setStatus(status.verifying ?? '');
       const token = await turnstile.token();
       setStatus(status.sending ?? '');
-      const data = new FormData(form);
+      const values = new Map([...fields].map(([name, field]) => [name, valueOf(field.control)]));
       const body = {
-        ...options.values(data),
-        website: String(data.get('website') ?? ''),
+        ...options.extra,
+        ...Object.fromEntries(values),
+        website: String(new FormData(form).get('website') ?? ''),
         locale: form.dataset.locale,
         turnstileToken: token,
       };
@@ -112,11 +122,18 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
         showSent(form, sent);
         return;
       }
-      const error = await errorOf(response);
-      error.fields?.forEach((name) => validate(name));
-      setStatus(status[error.code] ?? status.failed ?? '', 'error');
+      const refusal = await readRefusal(response);
+      const explained = explainRefusal(refusal, { names: [...fields.keys()], errors, status });
+      for (const [name, text] of explained.fields) {
+        // The value that was sent, as the Visitor may have changed the field in the meantime.
+        refused.set(name, { value: values.get(name) ?? '', text });
+        validate(name);
+      }
+      setStatus(explained.status, 'error');
       turnstile.reset();
-      options.onError?.(error.code);
+      options.onRefused?.(refusal);
+      const [first] = explained.fields.keys();
+      if (first) focusField(form, fields.get(first));
     } catch {
       setStatus(status.failed ?? '', 'error');
       turnstile.reset();
@@ -128,8 +145,34 @@ export function setUpContactForm(form: HTMLFormElement, options: ContactFormOpti
   return { validate };
 }
 
+/** The form's fields by name, in the order they appear. */
+function fieldsOf(form: HTMLFormElement): Map<string, Field> {
+  const fields = new Map<string, Field>();
+  for (const control of form.elements) {
+    if (!isFieldControl(control) || !control.name || !control.id) continue;
+    const errorLine = document.getElementById(`${control.id}-error`);
+    if (errorLine) fields.set(control.name, { control, errorLine });
+  }
+  return fields;
+}
+
+function isFieldControl(element: Element): element is FieldControl {
+  return (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLSelectElement ||
+    element instanceof HTMLTextAreaElement
+  );
+}
+
+/** What is sent for a field: whether a checkbox is checked, or the text without outer spaces. */
+function valueOf(control: FieldControl): string | boolean {
+  return control instanceof HTMLInputElement && control.type === 'checkbox'
+    ? control.checked
+    : control.value.trim();
+}
+
 /** The first problem with a field, in the page's language, or an empty string. */
-function errorFor(field: FieldControl, messages: Record<string, string>): string {
+function errorFor(field: FieldControl, messages: FieldErrors): string {
   if (field instanceof HTMLInputElement && field.type === 'checkbox') {
     return field.checked ? '' : (messages.missing ?? '');
   }
@@ -160,26 +203,15 @@ function request(body: Record<string, unknown>, files: readonly File[]): Request
 }
 
 /** Hidden fields (like a chosen Slot) name the element to focus instead, via `data-focus`. */
-function focusField(form: HTMLFormElement, field: FieldControl | null): void {
+function focusField(form: HTMLFormElement, field: Field | undefined): void {
   if (!field) return;
-  if (field.type !== 'hidden') {
-    field.focus();
+  const { control } = field;
+  if (control.type !== 'hidden') {
+    control.focus();
     return;
   }
-  const selector = field.dataset.focus;
+  const selector = control.dataset.focus;
   if (selector) form.querySelector<HTMLElement>(selector)?.focus();
-}
-
-async function errorOf(response: Response): Promise<{ code: string; fields?: string[] }> {
-  try {
-    const body = (await response.json()) as { error?: { code?: string; fields?: string[] } };
-    return {
-      code: body.error?.code ?? 'failed',
-      ...(body.error?.fields ? { fields: body.error.fields } : {}),
-    };
-  } catch {
-    return { code: 'failed' };
-  }
 }
 
 function showSent(form: HTMLFormElement, sent: HTMLElement | null | undefined): void {

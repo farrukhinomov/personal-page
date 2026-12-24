@@ -6,6 +6,7 @@ import { pathFor } from '@/i18n/routes';
 import Icon from '@/components/ui/Icon.astro';
 import { ATTACHMENT_LIMITS } from '@/server/attachments';
 import { FORM_COPY } from './form-copy';
+import type { FormStatus } from './form-refusal';
 import '@/styles/forms.css';
 import { HONEYPOT_FIELD, MESSAGE_LIMITS, TOPIC_LABELS, TOPICS } from '@/server/message';
 
@@ -103,7 +104,7 @@ const copy = {
   },
 }[locale];
 const errors = { ...shared.errors, ...copy.errors };
-const status = { ...shared.status, ...copy.status };
+const status: FormStatus<'slot_unavailable'> = { ...shared.status, ...copy.status };
 
 const id = (field: string) => `message-${field}`;
 const errorId = (field: string) => `message-${field}-error`;

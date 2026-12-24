@@ -1,4 +1,5 @@
 import type { Localized } from '@/i18n/locales';
+import type { FormStatus } from './form-refusal';
 
 /** Copy both Contact page forms share, so the Message form and the booking form read alike. */
 export const FORM_COPY: Localized<{
@@ -10,7 +11,7 @@ export const FORM_COPY: Localized<{
     name: { missing: string; short: string };
     email: { missing: string; invalid: string };
   };
-  status: { verifying: string; invalid: string; verification_failed: string };
+  status: Pick<FormStatus, 'verifying' | 'invalid_input' | 'refused_field' | 'verification_failed'>;
 }> = {
   de: {
     name: 'Name',
@@ -26,7 +27,8 @@ export const FORM_COPY: Localized<{
     },
     status: {
       verifying: 'Sicherheitsprüfung läuft …',
-      invalid: 'Bitte prüfen Sie die markierten Felder.',
+      invalid_input: 'Bitte prüfen Sie die markierten Felder.',
+      refused_field: 'Bitte prüfen Sie diese Angabe.',
       verification_failed:
         'Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.',
     },
@@ -45,7 +47,8 @@ export const FORM_COPY: Localized<{
     },
     status: {
       verifying: 'Running the security check …',
-      invalid: 'Please check the marked fields.',
+      invalid_input: 'Please check the marked fields.',
+      refused_field: 'Please check this entry.',
       verification_failed: 'The security check failed. Please try again.',
     },
   },

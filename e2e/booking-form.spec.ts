@@ -196,6 +196,28 @@ test('reloads the Slots when the chosen one was just taken', async ({ page }) =>
   await expect(booking.getByRole('radio', { name: '5:30 PM' })).toBeVisible();
 });
 
+test('goes back to the times when the server refuses the chosen one', async ({ page }) => {
+  await stubSlots(page);
+  await page.route('/api/booking', (route) =>
+    route.fulfill({
+      status: 422,
+      json: { ok: false, error: { code: 'invalid_input', message: 'x', fields: ['start'] } },
+    }),
+  );
+  const booking = await openBooking(page);
+
+  await chooseTime(page, '5:00 PM');
+  await fillDetails(page);
+  await booking.getByRole('button', { name: 'Request intro call' }).click();
+
+  await expect(booking.getByText('Please check this entry.')).toBeVisible();
+  await expect(booking.getByRole('radio', { name: 'Thu 29' })).toBeFocused();
+  await expect(booking.getByLabel('Name', { exact: true })).toBeHidden();
+
+  await booking.getByRole('radio', { name: '5:30 PM' }).check();
+  await expect(booking.getByText('Please check this entry.')).toBeHidden();
+});
+
 test('explains when no Slot is free or Slots cannot be loaded', async ({ page }) => {
   await stubSlots(page, []);
   await openBooking(page, '/kontakt');

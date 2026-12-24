@@ -8,6 +8,7 @@ import { BOOKING_LIMITS } from '@/server/booking';
 import { HONEYPOT_FIELD } from '@/server/submission';
 import '@/styles/forms.css';
 import { FORM_COPY } from './form-copy';
+import type { FormStatus } from './form-refusal';
 
 interface Props {
   locale: Locale;
@@ -121,7 +122,10 @@ const copy = {
   },
 }[locale];
 const errors = { ...shared.errors, ...copy.errors };
-const status = { ...shared.status, ...copy.status };
+const status: FormStatus<'invalid_attachment' | 'payload_too_large'> = {
+  ...shared.status,
+  ...copy.status,
+};
 const picker = {
   zone: copy.zone,
   loading: copy.loading,
@@ -172,7 +176,13 @@ const errorId = (field: string) => `booking-${field}-error`;
       <p class="picker-state" aria-live="polite" tabindex="-1" data-picker-state>
         {copy.loading}
       </p>
-      <input type="hidden" name="start" required data-focus="[data-days] input" />
+      <input
+        type="hidden"
+        id={id('start')}
+        name="start"
+        required
+        data-focus="[data-days] input:checked"
+      />
       <p class="error" id={errorId('start')}></p>
     </fieldset>
 

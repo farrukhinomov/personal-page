@@ -197,6 +197,41 @@ test('explains a rate limit and gets a fresh bot check', async ({ page }) => {
   );
 });
 
+test('marks the field the server refused, until it is changed', async ({ page }) => {
+  let requests = 0;
+  await page.route('/api/message', (route) => {
+    requests += 1;
+    return route.fulfill({
+      status: 422,
+      json: { ok: false, error: { code: 'invalid_input', message: 'x', fields: ['email'] } },
+    });
+  });
+  const message = page.locator('.message');
+  const email = message.getByLabel('Email', { exact: true });
+  const error = message.getByText('This email address is not valid.');
+
+  await fillValid(page);
+  // Browsers accept an address without a top-level domain, the server does not.
+  await email.fill('ada@example');
+  await message.getByRole('button', { name: 'Send message' }).click();
+
+  await expect(message.getByRole('status')).toHaveText('Please check the marked fields.');
+  await expect(error).toBeVisible();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toBeFocused();
+
+  // Leaving the field unchanged keeps the error, and sending it again is pointless.
+  await email.blur();
+  await expect(error).toBeVisible();
+  await message.getByRole('button', { name: 'Send message' }).click();
+  await expect(email).toBeFocused();
+  expect(requests).toBe(1);
+
+  await email.fill('ada@example.com');
+  await expect(error).toBeHidden();
+  await expect(email).toHaveAttribute('aria-invalid', 'false');
+});
+
 test('falls back to a general error when the server fails', async ({ page }) => {
   await page.route('/api/message', (route) => route.fulfill({ status: 500, body: 'oops' }));
 

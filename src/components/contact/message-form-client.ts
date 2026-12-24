@@ -7,20 +7,7 @@ const form = document.querySelector<HTMLFormElement>('[data-message-form]');
 if (form) {
   const picker = form.querySelector<HTMLElement>('[data-attachments]');
   setUpContactForm(form, {
-    prefix: 'message',
-    fields: ['name', 'email', 'company', 'topic', 'message', 'consent'],
     endpoint: '/api/message',
-    values: (data) => {
-      const text = (name: string) => String(data.get(name) ?? '').trim();
-      return {
-        name: text('name'),
-        email: text('email'),
-        company: text('company'),
-        topic: text('topic'),
-        message: text('message'),
-        consent: data.get('consent') === 'on',
-      };
-    },
     ...(picker ? { attachments: setUpAttachments(picker) } : {}),
   });
 
