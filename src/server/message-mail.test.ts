@@ -109,13 +109,20 @@ describe('sendEmail', () => {
     ]);
   });
 
-  it('throws with Resend’s answer when the email is refused', async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response('domain not verified', { status: 403 }));
+  it.each([
+    [
+      Response.json(
+        { name: 'validation_error', message: 'Invalid `to`: ada@example.com' },
+        { status: 422 },
+      ),
+      'Resend answered 422: validation_error',
+    ],
+    [new Response('oops ada@example.com', { status: 500 }), 'Resend answered 500: unknown'],
+  ])('throws with the name of Resend’s error, never its text', async (response, expected) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response);
 
     await expect(sendEmail('re_test', notificationEmail(message), fetcher)).rejects.toThrow(
-      'Resend answered 403: domain not verified',
+      new Error(expected),
     );
   });
 });

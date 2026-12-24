@@ -73,10 +73,7 @@ describe('createBooking', () => {
       ),
     );
 
-    expect(await createBooking('cal_test', booking, fetcher)).toEqual({
-      kind: 'requested',
-      uid: 'abc',
-    });
+    expect(await createBooking('cal_test', booking, fetcher)).toEqual({ kind: 'requested' });
 
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(url).toBe('https://api.cal.com/v2/bookings');

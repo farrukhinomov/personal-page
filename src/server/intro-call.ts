@@ -57,8 +57,11 @@ async function book(
   services: IntroCallServices,
 ): Promise<boolean> {
   const start = new Date(request.start);
-  const free = await services.slots({ from: start, to: new Date(start.getTime() + DAY_MS) });
-  if (!free.includes(start.toISOString())) return false;
+  const isFree = async () => {
+    const free = await services.slots({ from: start, to: new Date(start.getTime() + DAY_MS) });
+    return free.includes(start.toISOString());
+  };
+  if (!(await isFree())) return false;
 
   // Cal.com only knows the fields of the event type, so the link and the note join the reason.
   const reason = [
@@ -75,5 +78,9 @@ async function book(
     company: request.company,
     reason: reason.join('\n\n'),
   });
-  return outcome.kind === 'requested';
+  if (outcome.kind === 'requested') return true;
+  // Cal.com does not say why it refuses. If the Slot is gone, someone was faster; if it is still
+  // free, the request itself does not fit the event type, which no other Slot would mend.
+  if (await isFree()) throw new Error(`Cal.com refused a free Slot (${outcome.status}).`);
+  return false;
 }

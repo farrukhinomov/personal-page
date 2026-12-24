@@ -20,7 +20,7 @@ export function fakeServices(overrides: Partial<Omit<WriteServices, 'ip'>> = {})
     send: vi.fn<WriteServices['send']>().mockResolvedValue(undefined),
     listSlots: vi.fn<WriteServices['listSlots']>().mockResolvedValue(SLOTS),
     slots: vi.fn<WriteServices['slots']>().mockResolvedValue(SLOTS),
-    book: vi.fn<WriteServices['book']>().mockResolvedValue({ kind: 'requested', uid: 'abc' }),
+    book: vi.fn<WriteServices['book']>().mockResolvedValue({ kind: 'requested' }),
     count: vi.fn<WriteServices['count']>().mockResolvedValue(undefined),
     ...overrides,
   };

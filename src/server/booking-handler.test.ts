@@ -23,7 +23,7 @@ function services(overrides: Partial<BookingServices> = {}) {
       .fn<BookingServices['rateLimit']>()
       .mockResolvedValue({ allowed: true, remaining: 2 }),
     slots: vi.fn<BookingServices['slots']>().mockResolvedValue([SLOT]),
-    book: vi.fn<BookingServices['book']>().mockResolvedValue({ kind: 'requested', uid: 'abc' }),
+    book: vi.fn<BookingServices['book']>().mockResolvedValue({ kind: 'requested' }),
     count: vi.fn<BookingServices['count']>().mockResolvedValue(undefined),
     ...overrides,
   };
@@ -81,9 +81,7 @@ describe('handleSlots', () => {
 
 describe('handleBooking', () => {
   it('re-checks the Slot and books it for the Visitor', async () => {
-    const book = vi
-      .fn<BookingServices['book']>()
-      .mockResolvedValue({ kind: 'requested', uid: 'abc' });
+    const book = vi.fn<BookingServices['book']>().mockResolvedValue({ kind: 'requested' });
     const deps = services({ book });
 
     const response = await handleBooking(validBody, IP, deps);
@@ -106,9 +104,7 @@ describe('handleBooking', () => {
   });
 
   it('adds an optional link, e.g. to a job posting, below the reason', async () => {
-    const book = vi
-      .fn<BookingServices['book']>()
-      .mockResolvedValue({ kind: 'requested', uid: 'x' });
+    const book = vi.fn<BookingServices['book']>().mockResolvedValue({ kind: 'requested' });
     const link = 'https://jobs.example.com/senior-dotnet';
 
     await handleBooking({ ...validBody, link }, IP, services({ book }));
@@ -168,8 +164,11 @@ describe('handleBooking', () => {
     expect(deps.book).not.toHaveBeenCalled();
   });
 
-  it('reports a Slot Cal.com refuses as taken', async () => {
-    const deps = services({ book: vi.fn().mockResolvedValue({ kind: 'refused', status: 400 }) });
+  it('reports a Slot Cal.com refuses and no longer offers as taken', async () => {
+    const deps = services({
+      slots: vi.fn().mockResolvedValueOnce([validBody.start]).mockResolvedValueOnce([]),
+      book: vi.fn().mockResolvedValue({ kind: 'refused', status: 400 }),
+    });
 
     expect((await handleBooking(validBody, IP, deps)).status).toBe(409);
   });
