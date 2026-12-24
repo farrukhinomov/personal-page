@@ -1,5 +1,5 @@
 import { formatDate } from '@/data/dates';
-import { describePeriod, skillLabel } from '@/data/describe';
+import { describePeriod, skillLabel, sourceUrl } from '@/data/describe';
 import { experience } from '@/data/experience';
 import { profile } from '@/data/profile';
 import { projects } from '@/data/projects';
@@ -132,16 +132,14 @@ function projectEntry(locale: Locale): CvEntry {
   const copy = COPY[locale];
   const project = projects.find((candidate) => candidate.slug === CV_PROJECT);
   if (!project) throw new Error(`CV project "${CV_PROJECT}" is missing from projects.ts`);
+  const source = sourceUrl(project);
   return {
     title: project.kind ? `${project.name} – ${project.kind[locale]}` : project.name,
     links: [
       ...(project.homepage
         ? [{ ...link(project.homepage), text: `${copy.demo}: ${withoutScheme(project.homepage)}` }]
         : []),
-      {
-        text: `${copy.source}: github.com/${project.repository}`,
-        url: `https://github.com/${project.repository}`,
-      },
+      ...(source ? [{ ...link(source), text: `${copy.source}: ${withoutScheme(source)}` }] : []),
     ],
     text: project.description[locale],
     footnote: `${copy.technologies}: ${project.stack.join(', ')}`,

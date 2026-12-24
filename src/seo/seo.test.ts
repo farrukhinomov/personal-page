@@ -83,6 +83,17 @@ describe('buildResume', () => {
     expect(resume.work[0]).not.toHaveProperty('endDate');
   });
 
+  it('names the accounts its profile links lead to', () => {
+    expect(resume.basics.profiles).toEqual([
+      {
+        network: 'GitHub',
+        username: 'farrukhinomov',
+        url: 'https://github.com/farrukhinomov',
+      },
+      { network: 'LinkedIn', username: 'inomov', url: 'https://www.linkedin.com/in/inomov' },
+    ]);
+  });
+
   it('links public repositories', () => {
     const flowpro = resume.projects.find((project) => project.name === 'FlowPro');
     const kritis = resume.projects.find((project) => project.name === 'KRITIS GRC');

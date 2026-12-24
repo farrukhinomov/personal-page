@@ -1,4 +1,4 @@
-import { skillLabel } from '@/data/describe';
+import { accountName, skillLabel, sourceUrl } from '@/data/describe';
 import { experience } from '@/data/experience';
 import { profile } from '@/data/profile';
 import { projects } from '@/data/projects';
@@ -31,8 +31,16 @@ export function buildResume(locale: Locale) {
       summary: profile.summary[locale],
       location: profile.address,
       profiles: [
-        { network: 'GitHub', username: 'farrukhinomov', url: profile.links.github },
-        { network: 'LinkedIn', username: 'farrukhinomov', url: profile.links.linkedin },
+        {
+          network: 'GitHub',
+          username: accountName(profile.links.github),
+          url: profile.links.github,
+        },
+        {
+          network: 'LinkedIn',
+          username: accountName(profile.links.linkedin),
+          url: profile.links.linkedin,
+        },
       ],
     },
     work: work.map((entry) => ({
@@ -63,15 +71,16 @@ export function buildResume(locale: Locale) {
       name: group.name[locale],
       keywords: group.items.map((item) => skillLabel(item, locale)),
     })),
-    projects: projects.map((project) => ({
-      name: project.name,
-      description: project.description[locale],
-      keywords: project.stack,
-      url: absolute(childPathFor('projects', locale, project.slug)),
-      ...(project.visibility === 'public' && {
-        repository: `https://github.com/${project.repository}`,
-      }),
-    })),
+    projects: projects.map((project) => {
+      const repository = sourceUrl(project);
+      return {
+        name: project.name,
+        description: project.description[locale],
+        keywords: project.stack,
+        url: absolute(childPathFor('projects', locale, project.slug)),
+        ...(repository && { repository }),
+      };
+    }),
     meta: {
       canonical: absolute(resumePath(locale)),
       version: 'v1.0.0',

@@ -1,5 +1,5 @@
 import { cvPath } from '@/cv/paths';
-import { describePeriod, skillLabel } from '@/data/describe';
+import { describePeriod, skillLabel, sourceUrl } from '@/data/describe';
 import { experience } from '@/data/experience';
 import { profile } from '@/data/profile';
 import { projects } from '@/data/projects';
@@ -88,12 +88,11 @@ export function skillsView(locale: Locale) {
 
 /** Where a Project's source can be seen; private repositories are "on request". */
 function projectLinks(project: Project, locale: Locale) {
+  const repository = sourceUrl(project);
   return {
     page: absolute(childPathFor('projects', locale, project.slug)),
     ...(project.homepage && { homepage: project.homepage }),
-    ...(project.visibility === 'public' && {
-      repository: `https://github.com/${project.repository}`,
-    }),
+    ...(repository && { repository }),
   };
 }
 
@@ -106,7 +105,7 @@ function projectSummary(project: Project, locale: Locale) {
     stack: project.stack,
     year: project.year,
     featured: project.featured,
-    sourceAvailable: project.visibility === 'public',
+    sourceAvailable: sourceUrl(project) !== undefined,
     links: projectLinks(project, locale),
   };
 }

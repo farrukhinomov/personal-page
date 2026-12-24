@@ -5,6 +5,7 @@ import MessageForm from '@/components/contact/MessageForm.astro';
 import Icon from '@/components/ui/Icon.astro';
 import type { IconName } from '@/components/ui/icons';
 import PageHeader from '@/components/ui/PageHeader.astro';
+import { accountName } from '@/data/describe';
 import { profile } from '@/data/profile';
 import type { Locale } from '@/i18n/locales';
 import { pageMeta } from '@/i18n/pages';
@@ -92,7 +93,7 @@ const channels: { label: string; hint: string; href: string; value: string; icon
     label: copy.github,
     hint: copy.githubHint,
     href: profile.links.github,
-    value: 'farrukhinomov',
+    value: accountName(profile.links.github),
     icon: 'github',
   },
 ];
