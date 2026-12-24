@@ -1,20 +1,17 @@
 import { checkAttachmentLimits, parseAttachments } from './attachments';
-import { confirmationEmail, notificationEmail, type Email } from './message-mail';
+import { deliverMessage, type MessageDelivery } from './message-delivery';
+import { confirmationEmail } from './message-mail';
 import { parseMessage } from './message';
 import type { RateLimitResult } from './rate-limit';
 import { rateLimitedResponse } from './rate-limit';
 import { errorResponse, okResponse } from './responses';
-import type { CountUsage } from './usage';
 
 /** The outside world a Message touches, injected so tests run without network. */
-export interface MessageServices {
+export interface MessageServices extends MessageDelivery {
   verifyTurnstile(token: string, ip: string): Promise<boolean>;
   rateLimit(ip: string): Promise<RateLimitResult>;
   /** Limits confirmations per recipient, so the form cannot flood one inbox from many IPs. */
   confirmationLimit(email: string): Promise<RateLimitResult>;
-  send(email: Email): Promise<void>;
-  /** Counts outcomes for the weekly summary; never throws. */
-  count: CountUsage;
 }
 
 /**
@@ -53,14 +50,9 @@ export async function handleMessage(
   const attachments = await parseAttachments(files);
   if (attachments.kind !== 'valid') return refusedAttachments(attachments.kind);
 
-  try {
-    await services.send(notificationEmail(message, attachments.attachments));
-  } catch (error) {
-    console.error('Delivering a Message failed.', error);
-    await services.count('message:failed');
+  if ((await deliverMessage(message, 'form', services, attachments.attachments)) === 'failed') {
     return errorResponse(502, 'delivery_failed', 'The message could not be sent.');
   }
-  await services.count('message:form');
 
   // Farrukh has the Message; a lost confirmation must not make the sender try again.
   try {
