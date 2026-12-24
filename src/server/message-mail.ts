@@ -1,9 +1,11 @@
+import { z } from 'astro/zod';
 import { profile } from '@/data/profile';
 import { formatSize, type Attachment } from './attachments';
 import type { Channel } from './channel';
 import { confirmationFor, confirmationText } from './confirmation';
 import { confirmationHtml } from './confirmation-html';
 import { TOPIC_LABELS, type Message } from './message';
+import { PROVIDER_TIMEOUT_MS } from './provider-timeout';
 
 /** Verified in Resend for inomov.online. */
 export const SENDER = `${profile.name} <contact@inomov.online>`;
@@ -74,6 +76,8 @@ export function confirmationEmail(message: Message): Email {
 
 const RESEND_URL = 'https://api.resend.com/emails';
 
+const errorBody = z.object({ name: z.string() });
+
 /** Sends one email through the Resend API; throws when Resend refuses it. */
 export async function sendEmail(
   apiKey: string,
@@ -83,6 +87,7 @@ export async function sendEmail(
   const response = await fetcher(RESEND_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     body: JSON.stringify({
       from: email.from,
       to: [email.to],
@@ -102,6 +107,15 @@ export async function sendEmail(
     }),
   });
   if (!response.ok) {
-    throw new Error(`Resend answered ${response.status}: ${await response.text()}`);
+    // Only Resend's name for the error: this ends up in the log, and its message may quote addresses.
+    throw new Error(`Resend answered ${response.status}: ${await errorName(response)}`);
+  }
+}
+
+async function errorName(response: Response): Promise<string> {
+  try {
+    return errorBody.parse(await response.json()).name;
+  } catch {
+    return 'unknown';
   }
 }

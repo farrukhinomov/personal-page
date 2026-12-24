@@ -39,7 +39,9 @@ export function initReveals(gsap: Gsap, SplitText: SplitTextType): void {
   gsap.utils.toArray<HTMLElement>('[data-reveal="fade"]').forEach((block) => {
     if (!isBelowFold(block)) return;
     gsap.from(block, {
-      autoAlpha: 0,
+      // Not autoAlpha: `visibility: hidden` would take the block's links out of the tab order and
+      // away from screen readers. Focusing one scrolls it into view, which reveals the block.
+      opacity: 0,
       y: 28,
       duration: 0.8,
       ease: 'power3.out',

@@ -81,6 +81,18 @@ test('terminal types a demo command when it comes into view', async ({ page }) =
   await expect(screen).toContainText('Farrukh Inomov');
 });
 
+test('terminal drops its demo as soon as the Visitor types', async ({ page }) => {
+  await page.goto('/');
+  const { input, screen } = terminal(page);
+
+  await screen.scrollIntoViewIfNeeded();
+  await expect(input).not.toHaveValue('');
+  await input.pressSequentially('help');
+  await expect(input).toHaveValue('help');
+  await input.press('Enter');
+  await expect(screen.locator('.line--input')).toHaveText('help');
+});
+
 test.describe('menu on phones', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
@@ -159,6 +171,34 @@ function pendingReveals(page: Page, { includeTrace }: { includeTrace: boolean })
     return fades.length + lines.length + trace.length;
   }, includeTrace);
 }
+
+test('reveals keep links below the fold reachable by keyboard', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Safari tabs to links only with a system setting.');
+  await page.goto('/en');
+  await expect.poll(() => pendingReveals(page, { includeTrace: false })).toBeGreaterThan(0);
+
+  const link = page.locator('[data-reveal="fade"] a').first();
+  const before = page.locator('main a, main button').filter({ visible: true });
+  expect(await before.count()).toBe(await page.locator('main a, main button').count());
+  await link.focus();
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('offers no control that would do nothing', async ({ page }) => {
+    await page.goto('/en');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('.theme-toggle')).toBeHidden();
+    await expect(page.locator('[data-terminal]')).toBeHidden();
+
+    await page.goto('/en/connect');
+    await expect(page.locator('#endpoint-url')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy' })).toHaveCount(0);
+  });
+});
 
 test('scroll reveals end with every element in its final state', async ({ page }) => {
   await page.goto('/ueber-mich');

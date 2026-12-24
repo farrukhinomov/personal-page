@@ -16,7 +16,7 @@ const REQUEST = {
 function services(overrides: Partial<IntroCallServices> = {}) {
   return {
     slots: vi.fn<IntroCallServices['slots']>().mockResolvedValue([SLOT]),
-    book: vi.fn<IntroCallServices['book']>().mockResolvedValue({ kind: 'requested', uid: 'abc' }),
+    book: vi.fn<IntroCallServices['book']>().mockResolvedValue({ kind: 'requested' }),
     count: vi.fn<IntroCallServices['count']>().mockResolvedValue(undefined),
     ...overrides,
   };
@@ -50,6 +50,28 @@ describe('requestIntroCall', () => {
 
     expect(deps.book).not.toHaveBeenCalled();
     expect(deps.count).not.toHaveBeenCalled();
+  });
+
+  it('calls a Slot taken when Cal.com refuses it and no longer offers it', async () => {
+    const slots = vi.fn().mockResolvedValueOnce([SLOT]).mockResolvedValueOnce([]);
+    const deps = services({
+      slots,
+      book: vi.fn().mockResolvedValue({ kind: 'refused', status: 400 }),
+    });
+
+    expect(await requestIntroCall(REQUEST, 'form', deps)).toBe('slot_unavailable');
+
+    expect(deps.count).not.toHaveBeenCalled();
+  });
+
+  it('counts a failure when Cal.com refuses a Slot it still offers', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const deps = services({ book: vi.fn().mockResolvedValue({ kind: 'refused', status: 400 }) });
+
+    expect(await requestIntroCall(REQUEST, 'form', deps)).toBe('failed');
+
+    expect(log).toHaveBeenCalledOnce();
+    expect(vi.mocked(deps.count).mock.calls).toEqual([['booking:failed']]);
   });
 
   it('logs and counts a failure of Cal.com, instead of throwing', async () => {

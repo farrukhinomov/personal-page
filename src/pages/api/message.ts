@@ -21,7 +21,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     clientAddress,
     {
       verifyTurnstile: (token, ip) =>
-        verifyTurnstile(turnstileSecret, token, ip, fetch, new URL(request.url).hostname),
+        verifyTurnstile(turnstileSecret, token, ip, new URL(request.url).hostname),
       rateLimit: (ip) => rateLimit('message', ip),
       confirmationLimit: (email) => rateLimit('confirmation', email),
       send: (email) => sendEmail(resendKey, email),

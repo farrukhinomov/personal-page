@@ -1,4 +1,5 @@
 import { z } from 'astro/zod';
+import { PROVIDER_TIMEOUT_MS } from './provider-timeout';
 
 /**
  * The two Cal.com API v2 calls the Intro Call needs: free Slots and booking one. The event type
@@ -9,6 +10,8 @@ const API = 'https://api.cal.com/v2';
 /** Cal.com versions each endpoint by header; these are the versions the parsers below expect. */
 const SLOTS_API_VERSION = '2024-09-04';
 const BOOKINGS_API_VERSION = '2024-08-13';
+/** Longer than elsewhere: giving up on a booking that still succeeds invites a second one. */
+const BOOKING_TIMEOUT_MS = 25_000;
 
 /** The hidden "Intro Call" event type, bookable only through this site. */
 export const INTRO_CALL_EVENT_TYPE_ID = 7669900;
@@ -20,14 +23,13 @@ const slotsResponse = z.object({
   data: z.record(z.string(), z.array(z.object({ start: z.string() }))),
 });
 
-/** Answers with which Cal.com turns a booking down, e.g. because the Slot was just taken. */
+/**
+ * Answers with which Cal.com turns a booking down. They do not say why: a Slot that was just taken
+ * and a request that does not fit the event type both arrive as 400 `BadRequestException`.
+ */
 const REFUSAL_STATUSES = new Set([400, 409, 422]);
 
 const errorBody = z.object({ error: z.object({ code: z.string() }).partial().optional() });
-
-const bookingResponse = z.object({
-  data: z.object({ uid: z.string(), status: z.string() }),
-});
 
 /** Start times of free Slots between two days, as UTC ISO strings in ascending order. */
 export async function fetchSlots(
@@ -43,6 +45,7 @@ export async function fetchSlots(
   });
   const response = await fetcher(`${API}/slots?${params}`, {
     headers: headers(apiKey, SLOTS_API_VERSION),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Cal.com slots answered ${response.status}`);
   const { data } = slotsResponse.parse(await response.json());
@@ -63,13 +66,12 @@ export interface BookingRequest {
   reason: string;
 }
 
-export type BookingOutcome =
-  { kind: 'requested'; uid: string } | { kind: 'refused'; status: number };
+export type BookingOutcome = { kind: 'requested' } | { kind: 'refused'; status: number };
 
 /**
  * Books an Intro Call. It stays pending until Farrukh approves it in Cal.com, which also sends the
- * emails. Cal.com refusing the booking (e.g. the Slot was just taken) is an outcome; anything
- * else, including a rejected API key, throws.
+ * emails. Cal.com refusing the booking is an outcome; anything else, including a rejected API
+ * key, throws.
  */
 export async function createBooking(
   apiKey: string,
@@ -79,6 +81,7 @@ export async function createBooking(
   const response = await fetcher(`${API}/bookings`, {
     method: 'POST',
     headers: { ...headers(apiKey, BOOKINGS_API_VERSION), 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(BOOKING_TIMEOUT_MS),
     body: JSON.stringify({
       start: booking.start,
       eventTypeId: INTRO_CALL_EVENT_TYPE_ID,
@@ -97,8 +100,7 @@ export async function createBooking(
     return { kind: 'refused', status: response.status };
   }
   if (!response.ok) throw new Error(`Cal.com bookings answered ${response.status}`);
-  const { data } = bookingResponse.parse(await response.json());
-  return { kind: 'requested', uid: data.uid };
+  return { kind: 'requested' };
 }
 
 async function errorCode(response: Response): Promise<string> {

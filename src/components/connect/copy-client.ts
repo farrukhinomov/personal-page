@@ -1,8 +1,8 @@
 /**
- * Copy buttons on the Connect page: `data-copy` holds the text, `data-copied` the label shown for
- * a moment after copying. The page's live region announces it, so screen readers hear it too.
+ * Copy buttons on the Connect page: `data-copy` holds the text, `data-copied` and
+ * `data-not-copied` the label shown for a moment after a click. The page's live region announces it, so screen readers hear it too.
  */
-const COPIED_MS = 2000;
+const SHOWN_MS = 2000;
 
 setUpCopyButtons(document.querySelector<HTMLElement>('[data-copy-status]'));
 
@@ -12,23 +12,27 @@ function setUpCopyButtons(announcer: HTMLElement | null): void {
     const idle = label?.textContent ?? '';
     let timer: number | undefined;
 
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(button.dataset.copy ?? '');
-      } catch {
-        // Without clipboard access the text stays visible next to the button to copy by hand.
-        if (announcer) announcer.textContent = button.dataset.copyFailed ?? '';
-        return;
-      }
-      const copied = button.dataset.copied ?? '';
-      if (label) label.textContent = copied;
-      if (announcer) announcer.textContent = copied;
-      button.dataset.state = 'copied';
+    const show = (state: 'copied' | 'failed', text: string, announced: string) => {
+      if (label) label.textContent = text;
+      if (announcer) announcer.textContent = announced;
+      button.dataset.state = state;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         if (label) label.textContent = idle;
         delete button.dataset.state;
-      }, COPIED_MS);
+      }, SHOWN_MS);
+    };
+
+    button.addEventListener('click', async () => {
+      const { copy = '', copied = '', notCopied = '', copyFailed = '' } = button.dataset;
+      try {
+        await navigator.clipboard.writeText(copy);
+      } catch {
+        // Without clipboard access the text stays visible next to the button to copy by hand.
+        show('failed', notCopied, copyFailed);
+        return;
+      }
+      show('copied', copied, copied);
     });
   }
 }

@@ -197,7 +197,7 @@ const errorId = (field: string) => `booking-${field}-error`;
         <span class="chosen-label">{copy.chosen}</span>
         <strong data-chosen></strong>
       </p>
-      <button type="button" class="change" data-step-back>
+      <button type="button" class="change" data-step-back data-hold>
         {copy.change}
       </button>
     </div>
@@ -562,6 +562,11 @@ const errorId = (field: string) => `booking-${field}-error`;
     text-decoration: underline;
     text-underline-offset: 0.2em;
     cursor: pointer;
+  }
+
+  .change:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 
   .change:focus-visible {

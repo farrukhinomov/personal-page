@@ -30,6 +30,14 @@ export function initTerminal(root: HTMLElement): void {
   const table = JSON.parse(tableSource) as CommandTable;
   const history = new History();
   let interacted = false;
+  let demoTyping = false;
+
+  /** The Visitor takes over: the demo stops, and what it had typed so far goes. */
+  function takeOver() {
+    interacted = true;
+    if (demoTyping && input) input.value = '';
+    demoTyping = false;
+  }
 
   function print(lines: TerminalLine[]) {
     screen?.append(...lines.map(renderLine));
@@ -50,14 +58,16 @@ export function initTerminal(root: HTMLElement): void {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    interacted = true;
+    takeOver();
     const command = input.value;
     input.value = '';
     if (command.trim() !== '') execute(command);
   });
 
+  // Text can also arrive without a key: pasted, dropped or dictated.
+  input.addEventListener('beforeinput', takeOver);
   input.addEventListener('keydown', (event) => {
-    interacted = true;
+    takeOver();
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       input.value = history.previous() ?? input.value;
@@ -76,19 +86,21 @@ export function initTerminal(root: HTMLElement): void {
 
   root.querySelectorAll<HTMLButtonElement>('[data-command]').forEach((button) => {
     button.addEventListener('click', () => {
-      interacted = true;
+      takeOver();
       const command = button.dataset.command;
       if (command) execute(command);
     });
   });
 
   const typeDemo = async () => {
+    demoTyping = true;
     for (const char of DEMO_COMMAND) {
       if (interacted) return;
       input.value += char;
       await new Promise((resolve) => setTimeout(resolve, TYPE_DELAY_MS));
     }
     if (interacted) return;
+    demoTyping = false;
     input.value = '';
     execute(DEMO_COMMAND);
   };

@@ -6,8 +6,10 @@ import type { Confirmation } from './confirmation';
  * images are often blocked, web fonts rarely load, and the plain-text part says the same.
  */
 
-/** Light theme tokens from src/styles/tokens.css; mail apps have no dark theme switch to follow. */
-const COLOR = {
+/**
+ * Light theme tokens from src/styles/tokens.css, but for `page` and `signalTint`; mail apps have no dark theme switch to follow.
+ */
+export const EMAIL_COLOR = {
   page: '#eef2f5',
   card: '#ffffff',
   line: '#d3dde3',
@@ -33,21 +35,21 @@ export function escapeHtml(value: string): string {
 }
 
 const paragraph = (html: string, margin = '0 0 16px') =>
-  `<p style="margin:${margin};font:16px/1.6 ${FONT};color:${COLOR.text};">${html}</p>`;
+  `<p style="margin:${margin};font:16px/1.6 ${FONT};color:${EMAIL_COLOR.text};">${html}</p>`;
 
 const link = (href: string, label: string) =>
-  `<a href="${escapeHtml(href)}" style="color:${COLOR.signal};text-decoration:none;font-weight:600;">${escapeHtml(label)}</a>`;
+  `<a href="${escapeHtml(href)}" style="color:${EMAIL_COLOR.signal};text-decoration:none;font-weight:600;">${escapeHtml(label)}</a>`;
 
 function statusPanel(c: Confirmation): string {
   return `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLOR.signalTint};border-radius:10px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_COLOR.signalTint};border-radius:10px;">
   <tr>
     <td width="32" valign="top" style="padding:16px 0 16px 18px;">
-      <div style="width:28px;height:28px;border-radius:14px;background:${COLOR.signal};color:${COLOR.onSignal};font:700 16px/28px ${FONT};text-align:center;">&#10003;</div>
+      <div style="width:28px;height:28px;border-radius:14px;background:${EMAIL_COLOR.signal};color:${EMAIL_COLOR.onSignal};font:700 16px/28px ${FONT};text-align:center;">&#10003;</div>
     </td>
     <td style="padding:16px 18px 16px 14px;">
-      <div style="font:600 15px/1.4 ${FONT};color:${COLOR.text};">${escapeHtml(c.status)}</div>
-      <div style="font:14px/1.5 ${FONT};color:${COLOR.muted};">${escapeHtml(c.topicLabel)}: ${escapeHtml(c.topic)}</div>
+      <div style="font:600 15px/1.4 ${FONT};color:${EMAIL_COLOR.text};">${escapeHtml(c.status)}</div>
+      <div style="font:14px/1.5 ${FONT};color:${EMAIL_COLOR.muted};">${escapeHtml(c.topicLabel)}: ${escapeHtml(c.topic)}</div>
     </td>
   </tr>
 </table>`;
@@ -56,11 +58,11 @@ function statusPanel(c: Confirmation): string {
 function signature(c: Confirmation): string {
   const { name, headline, website, linkedin } = c.signature;
   return `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;border-top:1px solid ${COLOR.line};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;border-top:1px solid ${EMAIL_COLOR.line};">
   <tr>
     <td style="padding-top:20px;">
-      <div style="font:700 16px/1.4 ${FONT};color:${COLOR.text};">${escapeHtml(name)}</div>
-      <div style="font:14px/1.5 ${FONT};color:${COLOR.muted};">${escapeHtml(headline)}</div>
+      <div style="font:700 16px/1.4 ${FONT};color:${EMAIL_COLOR.text};">${escapeHtml(name)}</div>
+      <div style="font:14px/1.5 ${FONT};color:${EMAIL_COLOR.muted};">${escapeHtml(headline)}</div>
       <div style="padding-top:10px;font:14px/1.5 ${FONT};">
         ${link(website, new URL(website).host)}&nbsp;&nbsp;&nbsp;&nbsp;${link(linkedin, 'LinkedIn')}
       </div>
@@ -80,18 +82,18 @@ export function confirmationHtml(c: Confirmation): string {
 <meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(c.subject)}</title>
 </head>
-<body style="margin:0;padding:0;background:${COLOR.page};">
+<body style="margin:0;padding:0;background:${EMAIL_COLOR.page};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(c.preview)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLOR.page};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${EMAIL_COLOR.page};">
   <tr>
     <td align="center" style="padding:40px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
         <tr>
-          <td style="padding:0 4px 16px;font:700 15px/1.4 ${FONT};color:${COLOR.text};letter-spacing:-0.01em;">${escapeHtml(c.signature.name)}</td>
+          <td style="padding:0 4px 16px;font:700 15px/1.4 ${FONT};color:${EMAIL_COLOR.text};letter-spacing:-0.01em;">${escapeHtml(c.signature.name)}</td>
           <td align="right" style="padding:0 4px 16px;font:14px/1.4 ${FONT};">${link(c.signature.website, new URL(c.signature.website).host)}</td>
         </tr>
         <tr>
-          <td colspan="2" style="background:${COLOR.card};border:1px solid ${COLOR.line};border-radius:14px;padding:32px 32px 28px;">
+          <td colspan="2" style="background:${EMAIL_COLOR.card};border:1px solid ${EMAIL_COLOR.line};border-radius:14px;padding:32px 32px 28px;">
             ${statusPanel(c)}
             ${paragraph(escapeHtml(c.greeting), '28px 0 16px')}
             ${paragraph(intro)}
@@ -101,7 +103,7 @@ export function confirmationHtml(c: Confirmation): string {
           </td>
         </tr>
         <tr>
-          <td colspan="2" style="padding:20px 8px 0;font:12px/1.6 ${FONT};color:${COLOR.muted};">${escapeHtml(c.notice)}</td>
+          <td colspan="2" style="padding:20px 8px 0;font:12px/1.6 ${FONT};color:${EMAIL_COLOR.muted};">${escapeHtml(c.notice)}</td>
         </tr>
       </table>
     </td>

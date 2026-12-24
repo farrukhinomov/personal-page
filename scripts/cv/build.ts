@@ -7,12 +7,14 @@
  * The PDFs are exported by Microsoft Word (scripts/cv/export-pdf.ps1), so they look exactly
  * like the DOCX files. That step needs Windows, Word and PowerShell 7 (`pwsh`).
  * Finally the PDFs are copied to `public/cv/`, where the site serves them;
- * commit those after reviewing them.
+ * commit those after reviewing them, together with `src/cv/published.json`, which records the
+ * content they were exported from.
  */
 import { execFileSync } from 'node:child_process';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { cvFingerprint } from '@/cv/fingerprint';
 import { buildCvModel } from '@/cv/model';
 import { cvPath } from '@/cv/paths';
 import { renderCvDocx, type DocxAssets } from '@/cv/render-docx';
@@ -70,6 +72,10 @@ async function main() {
     await copyFile(join(OUT_DIR, `${FILE_NAME[locale]}.pdf`), target);
     process.stdout.write(`copied to ${target}\n`);
   }
+  await writeFile(
+    join(ROOT, 'src/cv/published.json'),
+    `${JSON.stringify({ fingerprint: cvFingerprint() }, null, 2)}\n`,
+  );
 }
 
 await main();

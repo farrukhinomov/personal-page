@@ -39,6 +39,19 @@ test('copies the endpoint and says so', async ({ page, context, browserName }) =
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(ENDPOINT);
 });
 
+test('shows when copying is not possible', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));
+  });
+  await page.goto('/en/connect');
+
+  const button = page.locator('#endpoint-url + button');
+  await button.click();
+
+  await expect(button).toHaveText('Not copied');
+  await expect(page.getByRole('status').filter({ hasText: 'please select it' })).toBeAttached();
+});
+
 test('lists every tool of the server, the sending ones apart', async ({ page }) => {
   await page.goto('/en/connect');
   const tools = page.locator('.tool code');

@@ -247,7 +247,7 @@ const groups = [
       {copy.privacyAfter}
     </p>
 
-    <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
+    <p class="visually-hidden" role="status" aria-live="polite" data-copy-status></p>
   </div>
 </BaseLayout>
 
@@ -475,14 +475,5 @@ const groups = [
 
   .privacy {
     color: var(--color-fg-muted);
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>
