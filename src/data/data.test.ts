@@ -4,7 +4,7 @@ import { experience } from './experience';
 import { profile } from './profile';
 import { projects } from './projects';
 import { skills } from './skills';
-import { skillLabel } from './describe';
+import { accountName, skillLabel, sourceUrl } from './describe';
 import { experienceSchema, profileSchema, projectsSchema, skillsSchema } from './schema';
 
 describe('portfolio data', () => {
@@ -145,5 +145,24 @@ describe('schemas', () => {
   it('rejects duplicate skill group ids', () => {
     const group = { id: 'a', name: { de: 'A', en: 'A' }, kind: 'tags', items: ['x'] };
     expect(skillsSchema.safeParse([group, group]).success).toBe(false);
+  });
+});
+
+describe('sourceUrl', () => {
+  it('links the source of a public Project only', () => {
+    const repository = 'farrukhinomov/flow-pro';
+
+    expect(sourceUrl({ repository, visibility: 'public' })).toBe(
+      'https://github.com/farrukhinomov/flow-pro',
+    );
+    expect(sourceUrl({ repository, visibility: 'private' })).toBeUndefined();
+  });
+});
+
+describe('accountName', () => {
+  it('reads the account from the profile links', () => {
+    expect(accountName(profile.links.github)).toBe('farrukhinomov');
+    expect(accountName(profile.links.linkedin)).toBe('inomov');
+    expect(accountName('https://www.linkedin.com/in/inomov/')).toBe('inomov');
   });
 });

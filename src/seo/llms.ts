@@ -1,4 +1,4 @@
-import { describePeriod, skillLabel } from '@/data/describe';
+import { describePeriod, skillLabel, sourceUrl } from '@/data/describe';
 import { experience } from '@/data/experience';
 import { cvPath } from '@/cv/paths';
 import { profile } from '@/data/profile';
@@ -114,9 +114,7 @@ export function buildLlmsFullTxt(posts: readonly PostSummary[]): string {
       project.description.en,
       '',
       `Technologies: ${project.stack.join(', ')}`,
-      project.visibility === 'public'
-        ? `Source: https://github.com/${project.repository}`
-        : 'Source: private, available on request',
+      `Source: ${sourceUrl(project) ?? 'private, available on request'}`,
       ...(project.homepage ? [`Live: ${project.homepage}`] : []),
     ].join('\n'),
   );
