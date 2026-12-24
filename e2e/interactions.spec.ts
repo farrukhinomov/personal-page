@@ -32,6 +32,9 @@ test.describe('terminal', () => {
 
     await run('sudo');
     await expect(screen).toContainText('Befehl nicht gefunden: sudo');
+
+    await run('constructor');
+    await expect(screen).toContainText('Befehl nicht gefunden: constructor');
   });
 
   test('completes with Tab and recalls history with the arrow keys', async ({ page }) => {

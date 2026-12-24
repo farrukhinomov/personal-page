@@ -93,10 +93,11 @@ function skillLines(locale: Locale): TerminalLine[] {
   });
 }
 
-type Handler = (args: string[], ctx: TerminalContext) => TerminalResult;
+/** What a command prints, given its argument, if any. */
+type Handler = (ctx: TerminalContext, argument?: string) => TerminalResult;
 
 const HANDLERS: Record<CommandName, Handler> = {
-  help: (_, { locale }) => {
+  help: ({ locale }) => {
     const copy = COPY[locale];
     const width = Math.max(...COMMAND_NAMES.map((name) => name.length)) + 2;
     return {
@@ -106,7 +107,7 @@ const HANDLERS: Record<CommandName, Handler> = {
       ],
     };
   },
-  whoami: (_, { locale, now }) => ({
+  whoami: ({ locale, now }) => ({
     lines: [
       text(profile.name),
       text(profile.headline[locale]),
@@ -114,13 +115,13 @@ const HANDLERS: Record<CommandName, Handler> = {
       muted(COPY[locale].years(yearsSince(profile.developerSince, now))),
     ],
   }),
-  projects: (_, { locale }) => ({
+  projects: ({ locale }) => ({
     lines: projects.flatMap((project) => [
       link(project.name, childPathFor('projects', locale, project.slug)),
       muted(`  ${project.tagline[locale]}`),
     ]),
   }),
-  skills: (_, { locale }) => ({ lines: skillLines(locale) }),
+  skills: ({ locale }) => ({ lines: skillLines(locale) }),
   contact: () => ({
     lines: [
       link(profile.email, `mailto:${profile.email}`),
@@ -128,7 +129,7 @@ const HANDLERS: Record<CommandName, Handler> = {
       link('GitHub', profile.links.github),
     ],
   }),
-  mcp: (_, { locale }) => ({
+  mcp: ({ locale }) => ({
     lines: [
       muted(COPY[locale].mcpIntro),
       text(`  ${MCP_ENDPOINT_URL}`),
@@ -138,31 +139,18 @@ const HANDLERS: Record<CommandName, Handler> = {
       link('Server Card', SERVER_CARD_PATH),
     ],
   }),
-  open: ([page], { locale }) => {
+  open: ({ locale }, page) => {
     const target = OPENABLE.find((route) => route === page);
     if (!target) return { lines: [muted(COPY[locale].openUsage)] };
     const href = pathFor(target, locale);
     return { lines: [muted(COPY[locale].opening(href))], effect: { type: 'navigate', href } };
   },
-  lang: (_, { locale, alternatePath }) => ({
+  lang: ({ locale, alternatePath }) => ({
     lines: [muted(COPY[locale].switching)],
     effect: { type: 'navigate', href: alternatePath },
   }),
   clear: () => ({ lines: [], effect: { type: 'clear' } }),
 };
-
-function isCommand(name: string): name is CommandName {
-  return (COMMAND_NAMES as string[]).includes(name);
-}
-
-/** Runs one line of terminal input and returns what to print. Never throws. */
-export function runCommand(input: string, ctx: TerminalContext): TerminalResult {
-  const [name = '', ...args] = input.trim().toLowerCase().split(/\s+/);
-  if (name === '') return { lines: [] };
-  if (!isCommand(name))
-    return { lines: [{ kind: 'error', text: COPY[ctx.locale].notFound(name) }] };
-  return HANDLERS[name](args, ctx);
-}
 
 /** Every input the terminal understands, mapped to its precomputed result. */
 export interface CommandTable {
@@ -173,11 +161,13 @@ export interface CommandTable {
 }
 
 /**
- * Runs every known input once at build time, so the browser needs no data or validation code,
- * only this table.
+ * Runs every known input once at build time, so the browser needs no data or validation code, only
+ * this table. `resolveInput` in session.ts looks typed input up in it.
  */
 export function buildCommandTable(ctx: TerminalContext): CommandTable {
-  const inputs = [...COMMAND_NAMES, ...OPENABLE.map((page) => `open ${page}`)];
-  const results = Object.fromEntries(inputs.map((input) => [input, runCommand(input, ctx)]));
+  const results = Object.fromEntries([
+    ...COMMAND_NAMES.map((name) => [name, HANDLERS[name](ctx)] as const),
+    ...OPENABLE.map((page) => [`open ${page}`, HANDLERS.open(ctx, page)] as const),
+  ]);
   return { commands: COMMAND_NAMES, results, notFound: COPY[ctx.locale].notFound('{cmd}') };
 }
