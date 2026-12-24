@@ -1,7 +1,7 @@
 ---
 import ButtonLink from '@/components/ui/ButtonLink.astro';
 import { DEFAULT_LOCALE, LANG_TAG, LOCALES } from '@/i18n/locales';
-import { alternatesFor, pathFor } from '@/i18n/routes';
+import { pathFor } from '@/i18n/routes';
 import { useTranslations } from '@/i18n/ui';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
@@ -14,7 +14,7 @@ const messages = LOCALES.map((locale, index) => {
 const title = useTranslations(DEFAULT_LOCALE)('notFound.title');
 ---
 
-<BaseLayout locale={DEFAULT_LOCALE} alternates={alternatesFor('home')} title={title} noindex>
+<BaseLayout locale={DEFAULT_LOCALE} title={title}>
   <section class="container not-found">
     <p class="code" aria-hidden="true">
       404

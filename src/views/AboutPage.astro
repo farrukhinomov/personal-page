@@ -9,9 +9,7 @@ import { cvPath } from '@/cv/paths';
 import { profile } from '@/data/profile';
 import { skills } from '@/data/skills';
 import type { Locale } from '@/i18n/locales';
-import { pageMeta } from '@/i18n/pages';
-import { alternatesFor, pathFor } from '@/i18n/routes';
-import { ogImagePath } from '@/seo/og';
+import { pathFor } from '@/i18n/routes';
 import { profilePageSchema } from '@/seo/structured-data';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
@@ -37,7 +35,6 @@ const copy = {
     awards: 'Awards',
   },
 }[locale];
-const meta = pageMeta('about', locale);
 const portraitLabel = { de: `Porträt von ${profile.name}`, en: `Portrait of ${profile.name}` }[
   locale
 ];
@@ -46,10 +43,6 @@ const portraitLabel = { de: `Porträt von ${profile.name}`, en: `Portrait of ${p
 <BaseLayout
   locale={locale}
   route="about"
-  alternates={alternatesFor('about')}
-  title={meta.title}
-  description={meta.description}
-  ogImage={ogImagePath(locale, 'about')}
   structuredData={[profilePageSchema(pathFor('about', locale), locale)]}
 >
   <PageHeader title={profile.headline[locale]} lead={profile.summary[locale]}>

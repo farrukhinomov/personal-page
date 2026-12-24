@@ -8,8 +8,7 @@ import PageHeader from '@/components/ui/PageHeader.astro';
 import { formatDate } from '@/data/dates';
 import type { Project } from '@/data/schema';
 import type { Locale } from '@/i18n/locales';
-import { alternatesForChild, pathFor } from '@/i18n/routes';
-import { ogImagePath } from '@/seo/og';
+import { pathFor } from '@/i18n/routes';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
 interface Props {
@@ -51,10 +50,7 @@ const diagram = DIAGRAMS[project.slug];
 <BaseLayout
   locale={locale}
   route="projects"
-  alternates={alternatesForChild('projects', project.slug)}
-  title={title}
-  description={project.tagline[locale]}
-  ogImage={ogImagePath(locale, 'projects', project.slug)}
+  child={{ slug: project.slug, title, description: project.tagline[locale] }}
 >
   <div class="container back">
     <a href={pathFor('projects', locale)}>

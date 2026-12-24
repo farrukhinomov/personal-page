@@ -4,9 +4,8 @@ import PageHeader from '@/components/ui/PageHeader.astro';
 import { getPosts } from '@/blog/posts';
 import type { Locale } from '@/i18n/locales';
 import { pageMeta } from '@/i18n/pages';
-import { alternatesFor, childPathFor } from '@/i18n/routes';
+import { childPathFor } from '@/i18n/routes';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { ogImagePath } from '@/seo/og';
 
 interface Props {
   locale: Locale;
@@ -22,14 +21,7 @@ const copy = {
 }[locale];
 ---
 
-<BaseLayout
-  locale={locale}
-  route="blog"
-  alternates={alternatesFor('blog')}
-  title={meta.title}
-  description={meta.description}
-  ogImage={ogImagePath(locale, 'blog')}
->
+<BaseLayout locale={locale} route="blog">
   <PageHeader title={meta.title} lead={meta.description} />
 
   <div class="container">

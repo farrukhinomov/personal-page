@@ -27,13 +27,12 @@ const blog = defineCollection({
 
 /**
  * Legal pages: `src/content/legal/<imprint|privacy>/<locale>.mdx`.
- * German is the binding text; English is a courtesy translation.
+ * German is the binding text; English is a courtesy translation. Titles and descriptions are in
+ * `src/i18n/pages.ts`, like those of every other page.
  */
 const legal = defineCollection({
   loader: glob({ pattern: '*/{de,en}.mdx', base: './src/content/legal' }),
-  schema: z.object({
-    title: z.string().trim().min(1),
-    description: z.string().trim().min(20).max(200),
+  schema: z.strictObject({
     /** Date the text was last reviewed. */
     updated: z.coerce.date(),
   }),
